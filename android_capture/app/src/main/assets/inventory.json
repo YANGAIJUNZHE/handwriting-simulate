@@ -1,0 +1,3212 @@
+{
+  "include_appendix": false,
+  "counts": {
+    "without_appendix": {
+      "hanzi": {
+        "unique": 384,
+        "occurrences": 2189
+      },
+      "punctuation": {
+        "unique": 36,
+        "occurrences": 830
+      },
+      "math_symbols": {
+        "unique": 75,
+        "occurrences": 1588
+      },
+      "procedural_structures": {
+        "unique": 6,
+        "occurrences": 51
+      },
+      "sdt_reference_hanzi": {
+        "unique": 20,
+        "occurrences": 298
+      },
+      "capture_symbols": {
+        "unique": 84,
+        "occurrences": 1831
+      }
+    },
+    "with_appendix": {
+      "hanzi": {
+        "unique": 390,
+        "occurrences": 2198
+      },
+      "punctuation": {
+        "unique": 41,
+        "occurrences": 992
+      },
+      "math_symbols": {
+        "unique": 79,
+        "occurrences": 1960
+      },
+      "procedural_structures": {
+        "unique": 6,
+        "occurrences": 51
+      },
+      "sdt_reference_hanzi": {
+        "unique": 20,
+        "occurrences": 299
+      },
+      "capture_symbols": {
+        "unique": 93,
+        "occurrences": 2365
+      }
+    }
+  },
+  "hanzi": [
+    {
+      "id": "数",
+      "glyph": "数",
+      "label": "数",
+      "count": 78
+    },
+    {
+      "id": "差",
+      "glyph": "差",
+      "label": "差",
+      "count": 69
+    },
+    {
+      "id": "的",
+      "glyph": "的",
+      "label": "的",
+      "count": 60
+    },
+    {
+      "id": "对",
+      "glyph": "对",
+      "label": "对",
+      "count": 49
+    },
+    {
+      "id": "误",
+      "glyph": "误",
+      "label": "误",
+      "count": 38
+    },
+    {
+      "id": "相",
+      "glyph": "相",
+      "label": "相",
+      "count": 37
+    },
+    {
+      "id": "矩",
+      "glyph": "矩",
+      "label": "矩",
+      "count": 37
+    },
+    {
+      "id": "阵",
+      "glyph": "阵",
+      "label": "阵",
+      "count": 37
+    },
+    {
+      "id": "动",
+      "glyph": "动",
+      "label": "动",
+      "count": 35
+    },
+    {
+      "id": "扰",
+      "glyph": "扰",
+      "label": "扰",
+      "count": 35
+    },
+    {
+      "id": "与",
+      "glyph": "与",
+      "label": "与",
+      "count": 30
+    },
+    {
+      "id": "值",
+      "glyph": "值",
+      "label": "值",
+      "count": 29
+    },
+    {
+      "id": "残",
+      "glyph": "残",
+      "label": "残",
+      "count": 29
+    },
+    {
+      "id": "解",
+      "glyph": "解",
+      "label": "解",
+      "count": 29
+    },
+    {
+      "id": "在",
+      "glyph": "在",
+      "label": "在",
+      "count": 25
+    },
+    {
+      "id": "为",
+      "glyph": "为",
+      "label": "为",
+      "count": 24
+    },
+    {
+      "id": "性",
+      "glyph": "性",
+      "label": "性",
+      "count": 24
+    },
+    {
+      "id": "方",
+      "glyph": "方",
+      "label": "方",
+      "count": 24
+    },
+    {
+      "id": "件",
+      "glyph": "件",
+      "label": "件",
+      "count": 23
+    },
+    {
+      "id": "小",
+      "glyph": "小",
+      "label": "小",
+      "count": 23
+    },
+    {
+      "id": "时",
+      "glyph": "时",
+      "label": "时",
+      "count": 23
+    },
+    {
+      "id": "条",
+      "glyph": "条",
+      "label": "条",
+      "count": 23
+    },
+    {
+      "id": "程",
+      "glyph": "程",
+      "label": "程",
+      "count": 22
+    },
+    {
+      "id": "上",
+      "glyph": "上",
+      "label": "上",
+      "count": 20
+    },
+    {
+      "id": "向",
+      "glyph": "向",
+      "label": "向",
+      "count": 20
+    },
+    {
+      "id": "定",
+      "glyph": "定",
+      "label": "定",
+      "count": 20
+    },
+    {
+      "id": "量",
+      "glyph": "量",
+      "label": "量",
+      "count": 18
+    },
+    {
+      "id": "度",
+      "glyph": "度",
+      "label": "度",
+      "count": 16
+    },
+    {
+      "id": "精",
+      "glyph": "精",
+      "label": "精",
+      "count": 16
+    },
+    {
+      "id": "大",
+      "glyph": "大",
+      "label": "大",
+      "count": 15
+    },
+    {
+      "id": "理",
+      "glyph": "理",
+      "label": "理",
+      "count": 15
+    },
+    {
+      "id": "端",
+      "glyph": "端",
+      "label": "端",
+      "count": 15
+    },
+    {
+      "id": "组",
+      "glyph": "组",
+      "label": "组",
+      "count": 15
+    },
+    {
+      "id": "实",
+      "glyph": "实",
+      "label": "实",
+      "count": 14
+    },
+    {
+      "id": "界",
+      "glyph": "界",
+      "label": "界",
+      "count": 14
+    },
+    {
+      "id": "论",
+      "glyph": "论",
+      "label": "论",
+      "count": 14
+    },
+    {
+      "id": "下",
+      "glyph": "下",
+      "label": "下",
+      "count": 13
+    },
+    {
+      "id": "于",
+      "glyph": "于",
+      "label": "于",
+      "count": 13
+    },
+    {
+      "id": "以",
+      "glyph": "以",
+      "label": "以",
+      "count": 13
+    },
+    {
+      "id": "由",
+      "glyph": "由",
+      "label": "由",
+      "count": 13
+    },
+    {
+      "id": "算",
+      "glyph": "算",
+      "label": "算",
+      "count": 13
+    },
+    {
+      "id": "系",
+      "glyph": "系",
+      "label": "系",
+      "count": 13
+    },
+    {
+      "id": "不",
+      "glyph": "不",
+      "label": "不",
+      "count": 12
+    },
+    {
+      "id": "态",
+      "glyph": "态",
+      "label": "态",
+      "count": 12
+    },
+    {
+      "id": "线",
+      "glyph": "线",
+      "label": "线",
+      "count": 12
+    },
+    {
+      "id": "验",
+      "glyph": "验",
+      "label": "验",
+      "count": 12
+    },
+    {
+      "id": "分",
+      "glyph": "分",
+      "label": "分",
+      "count": 11
+    },
+    {
+      "id": "可",
+      "glyph": "可",
+      "label": "可",
+      "count": 11
+    },
+    {
+      "id": "右",
+      "glyph": "右",
+      "label": "右",
+      "count": 11
+    },
+    {
+      "id": "特",
+      "glyph": "特",
+      "label": "特",
+      "count": 11
+    },
+    {
+      "id": "病",
+      "glyph": "病",
+      "label": "病",
+      "count": 11
+    },
+    {
+      "id": "结",
+      "glyph": "结",
+      "label": "结",
+      "count": 11
+    },
+    {
+      "id": "入",
+      "glyph": "入",
+      "label": "入",
+      "count": 10
+    },
+    {
+      "id": "征",
+      "glyph": "征",
+      "label": "征",
+      "count": 10
+    },
+    {
+      "id": "极",
+      "glyph": "极",
+      "label": "极",
+      "count": 10
+    },
+    {
+      "id": "正",
+      "glyph": "正",
+      "label": "正",
+      "count": 10
+    },
+    {
+      "id": "点",
+      "glyph": "点",
+      "label": "点",
+      "count": 10
+    },
+    {
+      "id": "确",
+      "glyph": "确",
+      "label": "确",
+      "count": 10
+    },
+    {
+      "id": "项",
+      "glyph": "项",
+      "label": "项",
+      "count": 10
+    },
+    {
+      "id": "一",
+      "glyph": "一",
+      "label": "一",
+      "count": 9
+    },
+    {
+      "id": "双",
+      "glyph": "双",
+      "label": "双",
+      "count": 9
+    },
+    {
+      "id": "同",
+      "glyph": "同",
+      "label": "同",
+      "count": 9
+    },
+    {
+      "id": "浮",
+      "glyph": "浮",
+      "label": "浮",
+      "count": 9
+    },
+    {
+      "id": "至",
+      "glyph": "至",
+      "label": "至",
+      "count": 9
+    },
+    {
+      "id": "范",
+      "glyph": "范",
+      "label": "范",
+      "count": 9
+    },
+    {
+      "id": "计",
+      "glyph": "计",
+      "label": "计",
+      "count": 9
+    },
+    {
+      "id": "阶",
+      "glyph": "阶",
+      "label": "阶",
+      "count": 9
+    },
+    {
+      "id": "加",
+      "glyph": "加",
+      "label": "加",
+      "count": 8
+    },
+    {
+      "id": "即",
+      "glyph": "即",
+      "label": "即",
+      "count": 8
+    },
+    {
+      "id": "及",
+      "glyph": "及",
+      "label": "及",
+      "count": 8
+    },
+    {
+      "id": "当",
+      "glyph": "当",
+      "label": "当",
+      "count": 8
+    },
+    {
+      "id": "得",
+      "glyph": "得",
+      "label": "得",
+      "count": 8
+    },
+    {
+      "id": "现",
+      "glyph": "现",
+      "label": "现",
+      "count": 8
+    },
+    {
+      "id": "等",
+      "glyph": "等",
+      "label": "等",
+      "count": 8
+    },
+    {
+      "id": "仅",
+      "glyph": "仅",
+      "label": "仅",
+      "count": 7
+    },
+    {
+      "id": "后",
+      "glyph": "后",
+      "label": "后",
+      "count": 7
+    },
+    {
+      "id": "增",
+      "glyph": "增",
+      "label": "增",
+      "count": 7
+    },
+    {
+      "id": "奇",
+      "glyph": "奇",
+      "label": "奇",
+      "count": 7
+    },
+    {
+      "id": "导",
+      "glyph": "导",
+      "label": "导",
+      "count": 7
+    },
+    {
+      "id": "异",
+      "glyph": "异",
+      "label": "异",
+      "count": 7
+    },
+    {
+      "id": "式",
+      "glyph": "式",
+      "label": "式",
+      "count": 7
+    },
+    {
+      "id": "放",
+      "glyph": "放",
+      "label": "放",
+      "count": 7
+    },
+    {
+      "id": "象",
+      "glyph": "象",
+      "label": "象",
+      "count": 7
+    },
+    {
+      "id": "准",
+      "glyph": "准",
+      "label": "准",
+      "count": 6
+    },
+    {
+      "id": "微",
+      "glyph": "微",
+      "label": "微",
+      "count": 6
+    },
+    {
+      "id": "明",
+      "glyph": "明",
+      "label": "明",
+      "count": 6
+    },
+    {
+      "id": "最",
+      "glyph": "最",
+      "label": "最",
+      "count": 6
+    },
+    {
+      "id": "有",
+      "glyph": "有",
+      "label": "有",
+      "count": 6
+    },
+    {
+      "id": "本",
+      "glyph": "本",
+      "label": "本",
+      "count": 6
+    },
+    {
+      "id": "果",
+      "glyph": "果",
+      "label": "果",
+      "count": 6
+    },
+    {
+      "id": "求",
+      "glyph": "求",
+      "label": "求",
+      "count": 6
+    },
+    {
+      "id": "约",
+      "glyph": "约",
+      "label": "约",
+      "count": 6
+    },
+    {
+      "id": "级",
+      "glyph": "级",
+      "label": "级",
+      "count": 6
+    },
+    {
+      "id": "而",
+      "glyph": "而",
+      "label": "而",
+      "count": 6
+    },
+    {
+      "id": "舍",
+      "glyph": "舍",
+      "label": "舍",
+      "count": 6
+    },
+    {
+      "id": "表",
+      "glyph": "表",
+      "label": "表",
+      "count": 6
+    },
+    {
+      "id": "足",
+      "glyph": "足",
+      "label": "足",
+      "count": 6
+    },
+    {
+      "id": "严",
+      "glyph": "严",
+      "label": "严",
+      "count": 5
+    },
+    {
+      "id": "中",
+      "glyph": "中",
+      "label": "中",
+      "count": 5
+    },
+    {
+      "id": "了",
+      "glyph": "了",
+      "label": "了",
+      "count": 5
+    },
+    {
+      "id": "交",
+      "glyph": "交",
+      "label": "交",
+      "count": 5
+    },
+    {
+      "id": "会",
+      "glyph": "会",
+      "label": "会",
+      "count": 5
+    },
+    {
+      "id": "出",
+      "glyph": "出",
+      "label": "出",
+      "count": 5
+    },
+    {
+      "id": "化",
+      "glyph": "化",
+      "label": "化",
+      "count": 5
+    },
+    {
+      "id": "原",
+      "glyph": "原",
+      "label": "原",
+      "count": 5
+    },
+    {
+      "id": "受",
+      "glyph": "受",
+      "label": "受",
+      "count": 5
+    },
+    {
+      "id": "合",
+      "glyph": "合",
+      "label": "合",
+      "count": 5
+    },
+    {
+      "id": "图",
+      "glyph": "图",
+      "label": "图",
+      "count": 5
+    },
+    {
+      "id": "基",
+      "glyph": "基",
+      "label": "基",
+      "count": 5
+    },
+    {
+      "id": "工",
+      "glyph": "工",
+      "label": "工",
+      "count": 5
+    },
+    {
+      "id": "并",
+      "glyph": "并",
+      "label": "并",
+      "count": 5
+    },
+    {
+      "id": "意",
+      "glyph": "意",
+      "label": "意",
+      "count": 5
+    },
+    {
+      "id": "无",
+      "glyph": "无",
+      "label": "无",
+      "count": 5
+    },
+    {
+      "id": "机",
+      "glyph": "机",
+      "label": "机",
+      "count": 5
+    },
+    {
+      "id": "用",
+      "glyph": "用",
+      "label": "用",
+      "count": 5
+    },
+    {
+      "id": "稳",
+      "glyph": "稳",
+      "label": "稳",
+      "count": 5
+    },
+    {
+      "id": "经",
+      "glyph": "经",
+      "label": "经",
+      "count": 5
+    },
+    {
+      "id": "缩",
+      "glyph": "缩",
+      "label": "缩",
+      "count": 5
+    },
+    {
+      "id": "设",
+      "glyph": "设",
+      "label": "设",
+      "count": 5
+    },
+    {
+      "id": "间",
+      "glyph": "间",
+      "label": "间",
+      "count": 5
+    },
+    {
+      "id": "非",
+      "glyph": "非",
+      "label": "非",
+      "count": 5
+    },
+    {
+      "id": "高",
+      "glyph": "高",
+      "label": "高",
+      "count": 5
+    },
+    {
+      "id": "主",
+      "glyph": "主",
+      "label": "主",
+      "count": 4
+    },
+    {
+      "id": "义",
+      "glyph": "义",
+      "label": "义",
+      "count": 4
+    },
+    {
+      "id": "乘",
+      "glyph": "乘",
+      "label": "乘",
+      "count": 4
+    },
+    {
+      "id": "人",
+      "glyph": "人",
+      "label": "人",
+      "count": 4
+    },
+    {
+      "id": "从",
+      "glyph": "从",
+      "label": "从",
+      "count": 4
+    },
+    {
+      "id": "任",
+      "glyph": "任",
+      "label": "任",
+      "count": 4
+    },
+    {
+      "id": "但",
+      "glyph": "但",
+      "label": "但",
+      "count": 4
+    },
+    {
+      "id": "使",
+      "glyph": "使",
+      "label": "使",
+      "count": 4
+    },
+    {
+      "id": "全",
+      "glyph": "全",
+      "label": "全",
+      "count": 4
+    },
+    {
+      "id": "关",
+      "glyph": "关",
+      "label": "关",
+      "count": 4
+    },
+    {
+      "id": "压",
+      "glyph": "压",
+      "label": "压",
+      "count": 4
+    },
+    {
+      "id": "取",
+      "glyph": "取",
+      "label": "取",
+      "count": 4
+    },
+    {
+      "id": "因",
+      "glyph": "因",
+      "label": "因",
+      "count": 4
+    },
+    {
+      "id": "如",
+      "glyph": "如",
+      "label": "如",
+      "count": 4
+    },
+    {
+      "id": "形",
+      "glyph": "形",
+      "label": "形",
+      "count": 4
+    },
+    {
+      "id": "情",
+      "glyph": "情",
+      "label": "情",
+      "count": 4
+    },
+    {
+      "id": "成",
+      "glyph": "成",
+      "label": "成",
+      "count": 4
+    },
+    {
+      "id": "据",
+      "glyph": "据",
+      "label": "据",
+      "count": 4
+    },
+    {
+      "id": "推",
+      "glyph": "推",
+      "label": "推",
+      "count": 4
+    },
+    {
+      "id": "施",
+      "glyph": "施",
+      "label": "施",
+      "count": 4
+    },
+    {
+      "id": "比",
+      "glyph": "比",
+      "label": "比",
+      "count": 4
+    },
+    {
+      "id": "满",
+      "glyph": "满",
+      "label": "满",
+      "count": 4
+    },
+    {
+      "id": "称",
+      "glyph": "称",
+      "label": "称",
+      "count": 4
+    },
+    {
+      "id": "第",
+      "glyph": "第",
+      "label": "第",
+      "count": 4
+    },
+    {
+      "id": "考",
+      "glyph": "考",
+      "label": "考",
+      "count": 4
+    },
+    {
+      "id": "致",
+      "glyph": "致",
+      "label": "致",
+      "count": 4
+    },
+    {
+      "id": "证",
+      "glyph": "证",
+      "label": "证",
+      "count": 4
+    },
+    {
+      "id": "该",
+      "glyph": "该",
+      "label": "该",
+      "count": 4
+    },
+    {
+      "id": "输",
+      "glyph": "输",
+      "label": "输",
+      "count": 4
+    },
+    {
+      "id": "过",
+      "glyph": "过",
+      "label": "过",
+      "count": 4
+    },
+    {
+      "id": "通",
+      "glyph": "通",
+      "label": "通",
+      "count": 4
+    },
+    {
+      "id": "造",
+      "glyph": "造",
+      "label": "造",
+      "count": 4
+    },
+    {
+      "id": "重",
+      "glyph": "重",
+      "label": "重",
+      "count": 4
+    },
+    {
+      "id": "随",
+      "glyph": "随",
+      "label": "随",
+      "count": 4
+    },
+    {
+      "id": "三",
+      "glyph": "三",
+      "label": "三",
+      "count": 3
+    },
+    {
+      "id": "两",
+      "glyph": "两",
+      "label": "两",
+      "count": 3
+    },
+    {
+      "id": "个",
+      "glyph": "个",
+      "label": "个",
+      "count": 3
+    },
+    {
+      "id": "之",
+      "glyph": "之",
+      "label": "之",
+      "count": 3
+    },
+    {
+      "id": "二",
+      "glyph": "二",
+      "label": "二",
+      "count": 3
+    },
+    {
+      "id": "例",
+      "glyph": "例",
+      "label": "例",
+      "count": 3
+    },
+    {
+      "id": "保",
+      "glyph": "保",
+      "label": "保",
+      "count": 3
+    },
+    {
+      "id": "倍",
+      "glyph": "倍",
+      "label": "倍",
+      "count": 3
+    },
+    {
+      "id": "典",
+      "glyph": "典",
+      "label": "典",
+      "count": 3
+    },
+    {
+      "id": "判",
+      "glyph": "判",
+      "label": "判",
+      "count": 3
+    },
+    {
+      "id": "别",
+      "glyph": "别",
+      "label": "别",
+      "count": 3
+    },
+    {
+      "id": "前",
+      "glyph": "前",
+      "label": "前",
+      "count": 3
+    },
+    {
+      "id": "剧",
+      "glyph": "剧",
+      "label": "剧",
+      "count": 3
+    },
+    {
+      "id": "呈",
+      "glyph": "呈",
+      "label": "呈",
+      "count": 3
+    },
+    {
+      "id": "器",
+      "glyph": "器",
+      "label": "器",
+      "count": 3
+    },
+    {
+      "id": "均",
+      "glyph": "均",
+      "label": "均",
+      "count": 3
+    },
+    {
+      "id": "失",
+      "glyph": "失",
+      "label": "失",
+      "count": 3
+    },
+    {
+      "id": "存",
+      "glyph": "存",
+      "label": "存",
+      "count": 3
+    },
+    {
+      "id": "完",
+      "glyph": "完",
+      "label": "完",
+      "count": 3
+    },
+    {
+      "id": "容",
+      "glyph": "容",
+      "label": "容",
+      "count": 3
+    },
+    {
+      "id": "将",
+      "glyph": "将",
+      "label": "将",
+      "count": 3
+    },
+    {
+      "id": "展",
+      "glyph": "展",
+      "label": "展",
+      "count": 3
+    },
+    {
+      "id": "应",
+      "glyph": "应",
+      "label": "应",
+      "count": 3
+    },
+    {
+      "id": "开",
+      "glyph": "开",
+      "label": "开",
+      "count": 3
+    },
+    {
+      "id": "很",
+      "glyph": "很",
+      "label": "很",
+      "count": 3
+    },
+    {
+      "id": "接",
+      "glyph": "接",
+      "label": "接",
+      "count": 3
+    },
+    {
+      "id": "文",
+      "glyph": "文",
+      "label": "文",
+      "count": 3
+    },
+    {
+      "id": "是",
+      "glyph": "是",
+      "label": "是",
+      "count": 3
+    },
+    {
+      "id": "标",
+      "glyph": "标",
+      "label": "标",
+      "count": 3
+    },
+    {
+      "id": "此",
+      "glyph": "此",
+      "label": "此",
+      "count": 3
+    },
+    {
+      "id": "法",
+      "glyph": "法",
+      "label": "法",
+      "count": 3
+    },
+    {
+      "id": "真",
+      "glyph": "真",
+      "label": "真",
+      "count": 3
+    },
+    {
+      "id": "着",
+      "glyph": "着",
+      "label": "着",
+      "count": 3
+    },
+    {
+      "id": "知",
+      "glyph": "知",
+      "label": "知",
+      "count": 3
+    },
+    {
+      "id": "空",
+      "glyph": "空",
+      "label": "空",
+      "count": 3
+    },
+    {
+      "id": "纯",
+      "glyph": "纯",
+      "label": "纯",
+      "count": 3
+    },
+    {
+      "id": "能",
+      "glyph": "能",
+      "label": "能",
+      "count": 3
+    },
+    {
+      "id": "越",
+      "glyph": "越",
+      "label": "越",
+      "count": 3
+    },
+    {
+      "id": "近",
+      "glyph": "近",
+      "label": "近",
+      "count": 3
+    },
+    {
+      "id": "采",
+      "glyph": "采",
+      "label": "采",
+      "count": 3
+    },
+    {
+      "id": "问",
+      "glyph": "问",
+      "label": "问",
+      "count": 3
+    },
+    {
+      "id": "际",
+      "glyph": "际",
+      "label": "际",
+      "count": 3
+    },
+    {
+      "id": "题",
+      "glyph": "题",
+      "label": "题",
+      "count": 3
+    },
+    {
+      "id": "仍",
+      "glyph": "仍",
+      "label": "仍",
+      "count": 2
+    },
+    {
+      "id": "何",
+      "glyph": "何",
+      "label": "何",
+      "count": 2
+    },
+    {
+      "id": "作",
+      "glyph": "作",
+      "label": "作",
+      "count": 2
+    },
+    {
+      "id": "倒",
+      "glyph": "倒",
+      "label": "倒",
+      "count": 2
+    },
+    {
+      "id": "偏",
+      "glyph": "偏",
+      "label": "偏",
+      "count": 2
+    },
+    {
+      "id": "元",
+      "glyph": "元",
+      "label": "元",
+      "count": 2
+    },
+    {
+      "id": "其",
+      "glyph": "其",
+      "label": "其",
+      "count": 2
+    },
+    {
+      "id": "具",
+      "glyph": "具",
+      "label": "具",
+      "count": 2
+    },
+    {
+      "id": "决",
+      "glyph": "决",
+      "label": "决",
+      "count": 2
+    },
+    {
+      "id": "减",
+      "glyph": "减",
+      "label": "减",
+      "count": 2
+    },
+    {
+      "id": "列",
+      "glyph": "列",
+      "label": "列",
+      "count": 2
+    },
+    {
+      "id": "则",
+      "glyph": "则",
+      "label": "则",
+      "count": 2
+    },
+    {
+      "id": "制",
+      "glyph": "制",
+      "label": "制",
+      "count": 2
+    },
+    {
+      "id": "去",
+      "glyph": "去",
+      "label": "去",
+      "count": 2
+    },
+    {
+      "id": "反",
+      "glyph": "反",
+      "label": "反",
+      "count": 2
+    },
+    {
+      "id": "味",
+      "glyph": "味",
+      "label": "味",
+      "count": 2
+    },
+    {
+      "id": "坐",
+      "glyph": "坐",
+      "label": "坐",
+      "count": 2
+    },
+    {
+      "id": "境",
+      "glyph": "境",
+      "label": "境",
+      "count": 2
+    },
+    {
+      "id": "多",
+      "glyph": "多",
+      "label": "多",
+      "count": 2
+    },
+    {
+      "id": "始",
+      "glyph": "始",
+      "label": "始",
+      "count": 2
+    },
+    {
+      "id": "子",
+      "glyph": "子",
+      "label": "子",
+      "count": 2
+    },
+    {
+      "id": "学",
+      "glyph": "学",
+      "label": "学",
+      "count": 2
+    },
+    {
+      "id": "察",
+      "glyph": "察",
+      "label": "察",
+      "count": 2
+    },
+    {
+      "id": "巨",
+      "glyph": "巨",
+      "label": "巨",
+      "count": 2
+    },
+    {
+      "id": "已",
+      "glyph": "已",
+      "label": "已",
+      "count": 2
+    },
+    {
+      "id": "常",
+      "glyph": "常",
+      "label": "常",
+      "count": 2
+    },
+    {
+      "id": "引",
+      "glyph": "引",
+      "label": "引",
+      "count": 2
+    },
+    {
+      "id": "或",
+      "glyph": "或",
+      "label": "或",
+      "count": 2
+    },
+    {
+      "id": "手",
+      "glyph": "手",
+      "label": "手",
+      "count": 2
+    },
+    {
+      "id": "持",
+      "glyph": "持",
+      "label": "持",
+      "count": 2
+    },
+    {
+      "id": "指",
+      "glyph": "指",
+      "label": "指",
+      "count": 2
+    },
+    {
+      "id": "掩",
+      "glyph": "掩",
+      "label": "掩",
+      "count": 2
+    },
+    {
+      "id": "提",
+      "glyph": "提",
+      "label": "提",
+      "count": 2
+    },
+    {
+      "id": "故",
+      "glyph": "故",
+      "label": "故",
+      "count": 2
+    },
+    {
+      "id": "效",
+      "glyph": "效",
+      "label": "效",
+      "count": 2
+    },
+    {
+      "id": "映",
+      "glyph": "映",
+      "label": "映",
+      "count": 2
+    },
+    {
+      "id": "来",
+      "glyph": "来",
+      "label": "来",
+      "count": 2
+    },
+    {
+      "id": "析",
+      "glyph": "析",
+      "label": "析",
+      "count": 2
+    },
+    {
+      "id": "某",
+      "glyph": "某",
+      "label": "某",
+      "count": 2
+    },
+    {
+      "id": "次",
+      "glyph": "次",
+      "label": "次",
+      "count": 2
+    },
+    {
+      "id": "消",
+      "glyph": "消",
+      "label": "消",
+      "count": 2
+    },
+    {
+      "id": "烈",
+      "glyph": "烈",
+      "label": "烈",
+      "count": 2
+    },
+    {
+      "id": "环",
+      "glyph": "环",
+      "label": "环",
+      "count": 2
+    },
+    {
+      "id": "盖",
+      "glyph": "盖",
+      "label": "盖",
+      "count": 2
+    },
+    {
+      "id": "直",
+      "glyph": "直",
+      "label": "直",
+      "count": 2
+    },
+    {
+      "id": "示",
+      "glyph": "示",
+      "label": "示",
+      "count": 2
+    },
+    {
+      "id": "紧",
+      "glyph": "紧",
+      "label": "紧",
+      "count": 2
+    },
+    {
+      "id": "终",
+      "glyph": "终",
+      "label": "终",
+      "count": 2
+    },
+    {
+      "id": "绘",
+      "glyph": "绘",
+      "label": "绘",
+      "count": 2
+    },
+    {
+      "id": "统",
+      "glyph": "统",
+      "label": "统",
+      "count": 2
+    },
+    {
+      "id": "节",
+      "glyph": "节",
+      "label": "节",
+      "count": 2
+    },
+    {
+      "id": "虑",
+      "glyph": "虑",
+      "label": "虑",
+      "count": 2
+    },
+    {
+      "id": "被",
+      "glyph": "被",
+      "label": "被",
+      "count": 2
+    },
+    {
+      "id": "要",
+      "glyph": "要",
+      "label": "要",
+      "count": 2
+    },
+    {
+      "id": "角",
+      "glyph": "角",
+      "label": "角",
+      "count": 2
+    },
+    {
+      "id": "说",
+      "glyph": "说",
+      "label": "说",
+      "count": 2
+    },
+    {
+      "id": "趋",
+      "glyph": "趋",
+      "label": "趋",
+      "count": 2
+    },
+    {
+      "id": "身",
+      "glyph": "身",
+      "label": "身",
+      "count": 2
+    },
+    {
+      "id": "达",
+      "glyph": "达",
+      "label": "达",
+      "count": 2
+    },
+    {
+      "id": "还",
+      "glyph": "还",
+      "label": "还",
+      "count": 2
+    },
+    {
+      "id": "错",
+      "glyph": "错",
+      "label": "错",
+      "count": 2
+    },
+    {
+      "id": "零",
+      "glyph": "零",
+      "label": "零",
+      "count": 2
+    },
+    {
+      "id": "且",
+      "glyph": "且",
+      "label": "且",
+      "count": 1
+    },
+    {
+      "id": "丧",
+      "glyph": "丧",
+      "label": "丧",
+      "count": 1
+    },
+    {
+      "id": "临",
+      "glyph": "临",
+      "label": "临",
+      "count": 1
+    },
+    {
+      "id": "么",
+      "glyph": "么",
+      "label": "么",
+      "count": 1
+    },
+    {
+      "id": "也",
+      "glyph": "也",
+      "label": "也",
+      "count": 1
+    },
+    {
+      "id": "产",
+      "glyph": "产",
+      "label": "产",
+      "count": 1
+    },
+    {
+      "id": "什",
+      "glyph": "什",
+      "label": "什",
+      "count": 1
+    },
+    {
+      "id": "代",
+      "glyph": "代",
+      "label": "代",
+      "count": 1
+    },
+    {
+      "id": "估",
+      "glyph": "估",
+      "label": "估",
+      "count": 1
+    },
+    {
+      "id": "伸",
+      "glyph": "伸",
+      "label": "伸",
+      "count": 1
+    },
+    {
+      "id": "似",
+      "glyph": "似",
+      "label": "似",
+      "count": 1
+    },
+    {
+      "id": "余",
+      "glyph": "余",
+      "label": "余",
+      "count": 1
+    },
+    {
+      "id": "便",
+      "glyph": "便",
+      "label": "便",
+      "count": 1
+    },
+    {
+      "id": "像",
+      "glyph": "像",
+      "label": "像",
+      "count": 1
+    },
+    {
+      "id": "充",
+      "glyph": "充",
+      "label": "充",
+      "count": 1
+    },
+    {
+      "id": "几",
+      "glyph": "几",
+      "label": "几",
+      "count": 1
+    },
+    {
+      "id": "凭",
+      "glyph": "凭",
+      "label": "凭",
+      "count": 1
+    },
+    {
+      "id": "到",
+      "glyph": "到",
+      "label": "到",
+      "count": 1
+    },
+    {
+      "id": "势",
+      "glyph": "势",
+      "label": "势",
+      "count": 1
+    },
+    {
+      "id": "包",
+      "glyph": "包",
+      "label": "包",
+      "count": 1
+    },
+    {
+      "id": "升",
+      "glyph": "升",
+      "label": "升",
+      "count": 1
+    },
+    {
+      "id": "半",
+      "glyph": "半",
+      "label": "半",
+      "count": 1
+    },
+    {
+      "id": "占",
+      "glyph": "占",
+      "label": "占",
+      "count": 1
+    },
+    {
+      "id": "却",
+      "glyph": "却",
+      "label": "却",
+      "count": 1
+    },
+    {
+      "id": "参",
+      "glyph": "参",
+      "label": "参",
+      "count": 1
+    },
+    {
+      "id": "变",
+      "glyph": "变",
+      "label": "变",
+      "count": 1
+    },
+    {
+      "id": "否",
+      "glyph": "否",
+      "label": "否",
+      "count": 1
+    },
+    {
+      "id": "含",
+      "glyph": "含",
+      "label": "含",
+      "count": 1
+    },
+    {
+      "id": "启",
+      "glyph": "启",
+      "label": "启",
+      "count": 1
+    },
+    {
+      "id": "响",
+      "glyph": "响",
+      "label": "响",
+      "count": 1
+    },
+    {
+      "id": "善",
+      "glyph": "善",
+      "label": "善",
+      "count": 1
+    },
+    {
+      "id": "地",
+      "glyph": "地",
+      "label": "地",
+      "count": 1
+    },
+    {
+      "id": "型",
+      "glyph": "型",
+      "label": "型",
+      "count": 1
+    },
+    {
+      "id": "处",
+      "glyph": "处",
+      "label": "处",
+      "count": 1
+    },
+    {
+      "id": "够",
+      "glyph": "够",
+      "label": "够",
+      "count": 1
+    },
+    {
+      "id": "字",
+      "glyph": "字",
+      "label": "字",
+      "count": 1
+    },
+    {
+      "id": "射",
+      "glyph": "射",
+      "label": "射",
+      "count": 1
+    },
+    {
+      "id": "就",
+      "glyph": "就",
+      "label": "就",
+      "count": 1
+    },
+    {
+      "id": "层",
+      "glyph": "层",
+      "label": "层",
+      "count": 1
+    },
+    {
+      "id": "左",
+      "glyph": "左",
+      "label": "左",
+      "count": 1
+    },
+    {
+      "id": "平",
+      "glyph": "平",
+      "label": "平",
+      "count": 1
+    },
+    {
+      "id": "底",
+      "glyph": "底",
+      "label": "底",
+      "count": 1
+    },
+    {
+      "id": "建",
+      "glyph": "建",
+      "label": "建",
+      "count": 1
+    },
+    {
+      "id": "强",
+      "glyph": "强",
+      "label": "强",
+      "count": 1
+    },
+    {
+      "id": "影",
+      "glyph": "影",
+      "label": "影",
+      "count": 1
+    },
+    {
+      "id": "彻",
+      "glyph": "彻",
+      "label": "彻",
+      "count": 1
+    },
+    {
+      "id": "必",
+      "glyph": "必",
+      "label": "必",
+      "count": 1
+    },
+    {
+      "id": "急",
+      "glyph": "急",
+      "label": "急",
+      "count": 1
+    },
+    {
+      "id": "总",
+      "glyph": "总",
+      "label": "总",
+      "count": 1
+    },
+    {
+      "id": "恶",
+      "glyph": "恶",
+      "label": "恶",
+      "count": 1
+    },
+    {
+      "id": "悬",
+      "glyph": "悬",
+      "label": "悬",
+      "count": 1
+    },
+    {
+      "id": "感",
+      "glyph": "感",
+      "label": "感",
+      "count": 1
+    },
+    {
+      "id": "抬",
+      "glyph": "抬",
+      "label": "抬",
+      "count": 1
+    },
+    {
+      "id": "括",
+      "glyph": "括",
+      "label": "括",
+      "count": 1
+    },
+    {
+      "id": "按",
+      "glyph": "按",
+      "label": "按",
+      "count": 1
+    },
+    {
+      "id": "揭",
+      "glyph": "揭",
+      "label": "揭",
+      "count": 1
+    },
+    {
+      "id": "摘",
+      "glyph": "摘",
+      "label": "摘",
+      "count": 1
+    },
+    {
+      "id": "改",
+      "glyph": "改",
+      "label": "改",
+      "count": 1
+    },
+    {
+      "id": "敏",
+      "glyph": "敏",
+      "label": "敏",
+      "count": 1
+    },
+    {
+      "id": "整",
+      "glyph": "整",
+      "label": "整",
+      "count": 1
+    },
+    {
+      "id": "断",
+      "glyph": "断",
+      "label": "断",
+      "count": 1
+    },
+    {
+      "id": "斯",
+      "glyph": "斯",
+      "label": "斯",
+      "count": 1
+    },
+    {
+      "id": "更",
+      "glyph": "更",
+      "label": "更",
+      "count": 1
+    },
+    {
+      "id": "替",
+      "glyph": "替",
+      "label": "替",
+      "count": 1
+    },
+    {
+      "id": "构",
+      "glyph": "构",
+      "label": "构",
+      "count": 1
+    },
+    {
+      "id": "根",
+      "glyph": "根",
+      "label": "根",
+      "count": 1
+    },
+    {
+      "id": "格",
+      "glyph": "格",
+      "label": "格",
+      "count": 1
+    },
+    {
+      "id": "检",
+      "glyph": "检",
+      "label": "检",
+      "count": 1
+    },
+    {
+      "id": "殊",
+      "glyph": "殊",
+      "label": "殊",
+      "count": 1
+    },
+    {
+      "id": "段",
+      "glyph": "段",
+      "label": "段",
+      "count": 1
+    },
+    {
+      "id": "每",
+      "glyph": "每",
+      "label": "每",
+      "count": 1
+    },
+    {
+      "id": "水",
+      "glyph": "水",
+      "label": "水",
+      "count": 1
+    },
+    {
+      "id": "汇",
+      "glyph": "汇",
+      "label": "汇",
+      "count": 1
+    },
+    {
+      "id": "没",
+      "glyph": "没",
+      "label": "没",
+      "count": 1
+    },
+    {
+      "id": "淹",
+      "glyph": "淹",
+      "label": "淹",
+      "count": 1
+    },
+    {
+      "id": "激",
+      "glyph": "激",
+      "label": "激",
+      "count": 1
+    },
+    {
+      "id": "然",
+      "glyph": "然",
+      "label": "然",
+      "count": 1
+    },
+    {
+      "id": "照",
+      "glyph": "照",
+      "label": "照",
+      "count": 1
+    },
+    {
+      "id": "生",
+      "glyph": "生",
+      "label": "生",
+      "count": 1
+    },
+    {
+      "id": "研",
+      "glyph": "研",
+      "label": "研",
+      "count": 1
+    },
+    {
+      "id": "础",
+      "glyph": "础",
+      "label": "础",
+      "count": 1
+    },
+    {
+      "id": "离",
+      "glyph": "离",
+      "label": "离",
+      "count": 1
+    },
+    {
+      "id": "种",
+      "glyph": "种",
+      "label": "种",
+      "count": 1
+    },
+    {
+      "id": "科",
+      "glyph": "科",
+      "label": "科",
+      "count": 1
+    },
+    {
+      "id": "移",
+      "glyph": "移",
+      "label": "移",
+      "count": 1
+    },
+    {
+      "id": "究",
+      "glyph": "究",
+      "label": "究",
+      "count": 1
+    },
+    {
+      "id": "立",
+      "glyph": "立",
+      "label": "立",
+      "count": 1
+    },
+    {
+      "id": "简",
+      "glyph": "简",
+      "label": "简",
+      "count": 1
+    },
+    {
+      "id": "纵",
+      "glyph": "纵",
+      "label": "纵",
+      "count": 1
+    },
+    {
+      "id": "维",
+      "glyph": "维",
+      "label": "维",
+      "count": 1
+    },
+    {
+      "id": "置",
+      "glyph": "置",
+      "label": "置",
+      "count": 1
+    },
+    {
+      "id": "联",
+      "glyph": "联",
+      "label": "联",
+      "count": 1
+    },
+    {
+      "id": "背",
+      "glyph": "背",
+      "label": "背",
+      "count": 1
+    },
+    {
+      "id": "自",
+      "glyph": "自",
+      "label": "自",
+      "count": 1
+    },
+    {
+      "id": "良",
+      "glyph": "良",
+      "label": "良",
+      "count": 1
+    },
+    {
+      "id": "获",
+      "glyph": "获",
+      "label": "获",
+      "count": 1
+    },
+    {
+      "id": "落",
+      "glyph": "落",
+      "label": "落",
+      "count": 1
+    },
+    {
+      "id": "行",
+      "glyph": "行",
+      "label": "行",
+      "count": 1
+    },
+    {
+      "id": "衰",
+      "glyph": "衰",
+      "label": "衰",
+      "count": 1
+    },
+    {
+      "id": "观",
+      "glyph": "观",
+      "label": "观",
+      "count": 1
+    },
+    {
+      "id": "规",
+      "glyph": "规",
+      "label": "规",
+      "count": 1
+    },
+    {
+      "id": "言",
+      "glyph": "言",
+      "label": "言",
+      "count": 1
+    },
+    {
+      "id": "讨",
+      "glyph": "讨",
+      "label": "讨",
+      "count": 1
+    },
+    {
+      "id": "词",
+      "glyph": "词",
+      "label": "词",
+      "count": 1
+    },
+    {
+      "id": "诱",
+      "glyph": "诱",
+      "label": "诱",
+      "count": 1
+    },
+    {
+      "id": "谱",
+      "glyph": "谱",
+      "label": "谱",
+      "count": 1
+    },
+    {
+      "id": "质",
+      "glyph": "质",
+      "label": "质",
+      "count": 1
+    },
+    {
+      "id": "贴",
+      "glyph": "贴",
+      "label": "贴",
+      "count": 1
+    },
+    {
+      "id": "超",
+      "glyph": "超",
+      "label": "超",
+      "count": 1
+    },
+    {
+      "id": "跨",
+      "glyph": "跨",
+      "label": "跨",
+      "count": 1
+    },
+    {
+      "id": "运",
+      "glyph": "运",
+      "label": "运",
+      "count": 1
+    },
+    {
+      "id": "这",
+      "glyph": "这",
+      "label": "这",
+      "count": 1
+    },
+    {
+      "id": "进",
+      "glyph": "进",
+      "label": "进",
+      "count": 1
+    },
+    {
+      "id": "退",
+      "glyph": "退",
+      "label": "退",
+      "count": 1
+    },
+    {
+      "id": "逆",
+      "glyph": "逆",
+      "label": "逆",
+      "count": 1
+    },
+    {
+      "id": "键",
+      "glyph": "键",
+      "label": "键",
+      "count": 1
+    },
+    {
+      "id": "长",
+      "glyph": "长",
+      "label": "长",
+      "count": 1
+    },
+    {
+      "id": "阐",
+      "glyph": "阐",
+      "label": "阐",
+      "count": 1
+    },
+    {
+      "id": "限",
+      "glyph": "限",
+      "label": "限",
+      "count": 1
+    },
+    {
+      "id": "除",
+      "glyph": "除",
+      "label": "除",
+      "count": 1
+    },
+    {
+      "id": "靠",
+      "glyph": "靠",
+      "label": "靠",
+      "count": 1
+    },
+    {
+      "id": "面",
+      "glyph": "面",
+      "label": "面",
+      "count": 1
+    },
+    {
+      "id": "须",
+      "glyph": "须",
+      "label": "须",
+      "count": 1
+    }
+  ],
+  "punctuation": [
+    {
+      "id": "‖",
+      "glyph": "‖",
+      "label": "范数双竖线",
+      "count": 174
+    },
+    {
+      "id": "，",
+      "glyph": "，",
+      "label": "中文逗号",
+      "count": 92
+    },
+    {
+      "id": ".",
+      "glyph": ".",
+      "label": "小数点或英文句点",
+      "count": 70
+    },
+    {
+      "id": "-",
+      "glyph": "-",
+      "label": "减号或连字符",
+      "count": 61
+    },
+    {
+      "id": "=",
+      "glyph": "=",
+      "label": "等号",
+      "count": 55
+    },
+    {
+      "id": "(",
+      "glyph": "(",
+      "label": "左圆括号",
+      "count": 46
+    },
+    {
+      "id": ")",
+      "glyph": ")",
+      "label": "右圆括号",
+      "count": 46
+    },
+    {
+      "id": "。",
+      "glyph": "。",
+      "label": "句号",
+      "count": 43
+    },
+    {
+      "id": "×",
+      "glyph": "×",
+      "label": "乘号",
+      "count": 40
+    },
+    {
+      "id": ",",
+      "glyph": ",",
+      "label": "英文逗号",
+      "count": 34
+    },
+    {
+      "id": "（",
+      "glyph": "（",
+      "label": "中文左括号",
+      "count": 24
+    },
+    {
+      "id": "）",
+      "glyph": "）",
+      "label": "中文右括号",
+      "count": 24
+    },
+    {
+      "id": "≤",
+      "glyph": "≤",
+      "label": "小于等于",
+      "count": 17
+    },
+    {
+      "id": "：",
+      "glyph": "：",
+      "label": "中文冒号",
+      "count": 17
+    },
+    {
+      "id": "*",
+      "glyph": "*",
+      "label": "星号",
+      "count": 11
+    },
+    {
+      "id": "+",
+      "glyph": "+",
+      "label": "加号",
+      "count": 11
+    },
+    {
+      "id": "；",
+      "glyph": "；",
+      "label": "分号",
+      "count": 11
+    },
+    {
+      "id": "/",
+      "glyph": "/",
+      "label": "斜线",
+      "count": 6
+    },
+    {
+      "id": ">",
+      "glyph": ">",
+      "label": "大于",
+      "count": 6
+    },
+    {
+      "id": "…",
+      "glyph": "…",
+      "label": "省略号",
+      "count": 6
+    },
+    {
+      "id": "≈",
+      "glyph": "≈",
+      "label": "约等于",
+      "count": 5
+    },
+    {
+      "id": "、",
+      "glyph": "、",
+      "label": "顿号",
+      "count": 5
+    },
+    {
+      "id": "%",
+      "glyph": "%",
+      "label": "百分号",
+      "count": 4
+    },
+    {
+      "id": "–",
+      "glyph": "–",
+      "label": "短横线",
+      "count": 4
+    },
+    {
+      "id": "≥",
+      "glyph": "≥",
+      "label": "大于等于",
+      "count": 4
+    },
+    {
+      "id": "<",
+      "glyph": "<",
+      "label": "小于",
+      "count": 2
+    },
+    {
+      "id": "{",
+      "glyph": "{",
+      "label": "左花括号",
+      "count": 2
+    },
+    {
+      "id": "}",
+      "glyph": "}",
+      "label": "右花括号",
+      "count": 2
+    },
+    {
+      "id": "[",
+      "glyph": "[",
+      "label": "左方括号",
+      "count": 1
+    },
+    {
+      "id": "]",
+      "glyph": "]",
+      "label": "右方括号",
+      "count": 1
+    },
+    {
+      "id": "·",
+      "glyph": "·",
+      "label": "点乘号",
+      "count": 1
+    },
+    {
+      "id": "“",
+      "glyph": "“",
+      "label": "左引号",
+      "count": 1
+    },
+    {
+      "id": "”",
+      "glyph": "”",
+      "label": "右引号",
+      "count": 1
+    },
+    {
+      "id": "∈",
+      "glyph": "∈",
+      "label": "属于",
+      "count": 1
+    },
+    {
+      "id": "≠",
+      "glyph": "≠",
+      "label": "不等于",
+      "count": 1
+    },
+    {
+      "id": "≫",
+      "glyph": "≫",
+      "label": "远大于",
+      "count": 1
+    }
+  ],
+  "math_symbols": [
+    {
+      "id": "‖",
+      "glyph": "‖",
+      "label": "范数双竖线",
+      "count": 174
+    },
+    {
+      "id": "1",
+      "glyph": "1",
+      "label": "数字 1",
+      "count": 164
+    },
+    {
+      "id": "A",
+      "glyph": "A",
+      "label": "大写 A",
+      "count": 85
+    },
+    {
+      "id": "0",
+      "glyph": "0",
+      "label": "数字 0",
+      "count": 78
+    },
+    {
+      "id": "x",
+      "glyph": "x",
+      "label": "小写 x",
+      "count": 66
+    },
+    {
+      "id": "2",
+      "glyph": "2",
+      "label": "数字 2",
+      "count": 64
+    },
+    {
+      "id": "n",
+      "glyph": "n",
+      "label": "小写 n",
+      "count": 63
+    },
+    {
+      "id": "-",
+      "glyph": "-",
+      "label": "减号或连字符",
+      "count": 57
+    },
+    {
+      "id": "=",
+      "glyph": "=",
+      "label": "等号",
+      "count": 55
+    },
+    {
+      "id": "b",
+      "glyph": "b",
+      "label": "小写 b",
+      "count": 53
+    },
+    {
+      "id": ".",
+      "glyph": ".",
+      "label": "小数点或英文句点",
+      "count": 50
+    },
+    {
+      "id": "(",
+      "glyph": "(",
+      "label": "左圆括号",
+      "count": 46
+    },
+    {
+      "id": ")",
+      "glyph": ")",
+      "label": "右圆括号",
+      "count": 46
+    },
+    {
+      "id": "δ",
+      "glyph": "δ",
+      "label": "德尔塔 δ",
+      "count": 44
+    },
+    {
+      "id": "×",
+      "glyph": "×",
+      "label": "乘号",
+      "count": 40
+    },
+    {
+      "id": ",",
+      "glyph": ",",
+      "label": "英文逗号",
+      "count": 34
+    },
+    {
+      "id": "H",
+      "glyph": "H",
+      "label": "大写 H",
+      "count": 31
+    },
+    {
+      "id": "κ",
+      "glyph": "κ",
+      "label": "卡帕 κ",
+      "count": 29
+    },
+    {
+      "id": "5",
+      "glyph": "5",
+      "label": "数字 5",
+      "count": 25
+    },
+    {
+      "id": "6",
+      "glyph": "6",
+      "label": "数字 6",
+      "count": 25
+    },
+    {
+      "id": "3",
+      "glyph": "3",
+      "label": "数字 3",
+      "count": 23
+    },
+    {
+      "id": "4",
+      "glyph": "4",
+      "label": "数字 4",
+      "count": 22
+    },
+    {
+      "id": "8",
+      "glyph": "8",
+      "label": "数字 8",
+      "count": 22
+    },
+    {
+      "id": "i",
+      "glyph": "i",
+      "label": "小写 i",
+      "count": 20
+    },
+    {
+      "id": "r",
+      "glyph": "r",
+      "label": "小写 r",
+      "count": 19
+    },
+    {
+      "id": "7",
+      "glyph": "7",
+      "label": "数字 7",
+      "count": 18
+    },
+    {
+      "id": "≤",
+      "glyph": "≤",
+      "label": "小于等于",
+      "count": 17
+    },
+    {
+      "id": "e",
+      "glyph": "e",
+      "label": "小写 e",
+      "count": 16
+    },
+    {
+      "id": "λ",
+      "glyph": "λ",
+      "label": "拉姆达 λ",
+      "count": 15
+    },
+    {
+      "id": "9",
+      "glyph": "9",
+      "label": "数字 9",
+      "count": 14
+    },
+    {
+      "id": "t",
+      "glyph": "t",
+      "label": "小写 t",
+      "count": 14
+    },
+    {
+      "id": "*",
+      "glyph": "*",
+      "label": "星号",
+      "count": 11
+    },
+    {
+      "id": "+",
+      "glyph": "+",
+      "label": "加号",
+      "count": 11
+    },
+    {
+      "id": "k",
+      "glyph": "k",
+      "label": "小写 k",
+      "count": 10
+    },
+    {
+      "id": "m",
+      "glyph": "m",
+      "label": "小写 m",
+      "count": 10
+    },
+    {
+      "id": "l",
+      "glyph": "l",
+      "label": "小写 l",
+      "count": 9
+    },
+    {
+      "id": "a",
+      "glyph": "a",
+      "label": "小写 a",
+      "count": 7
+    },
+    {
+      "id": "y",
+      "glyph": "y",
+      "label": "小写 y",
+      "count": 7
+    },
+    {
+      "id": "/",
+      "glyph": "/",
+      "label": "斜线",
+      "count": 6
+    },
+    {
+      "id": ">",
+      "glyph": ">",
+      "label": "大于",
+      "count": 6
+    },
+    {
+      "id": "E",
+      "glyph": "E",
+      "label": "大写 E",
+      "count": 6
+    },
+    {
+      "id": "…",
+      "glyph": "…",
+      "label": "省略号",
+      "count": 6
+    },
+    {
+      "id": "≈",
+      "glyph": "≈",
+      "label": "约等于",
+      "count": 5
+    },
+    {
+      "id": "%",
+      "glyph": "%",
+      "label": "百分号",
+      "count": 4
+    },
+    {
+      "id": "I",
+      "glyph": "I",
+      "label": "大写 I",
+      "count": 4
+    },
+    {
+      "id": "T",
+      "glyph": "T",
+      "label": "大写 T",
+      "count": 4
+    },
+    {
+      "id": "h",
+      "glyph": "h",
+      "label": "小写 h",
+      "count": 4
+    },
+    {
+      "id": "o",
+      "glyph": "o",
+      "label": "小写 o",
+      "count": 4
+    },
+    {
+      "id": "u",
+      "glyph": "u",
+      "label": "小写 u",
+      "count": 4
+    },
+    {
+      "id": "σ",
+      "glyph": "σ",
+      "label": "西格玛 σ",
+      "count": 4
+    },
+    {
+      "id": "≥",
+      "glyph": "≥",
+      "label": "大于等于",
+      "count": 4
+    },
+    {
+      "id": "–",
+      "glyph": "–",
+      "label": "短横线",
+      "count": 3
+    },
+    {
+      "id": "<",
+      "glyph": "<",
+      "label": "小于",
+      "count": 2
+    },
+    {
+      "id": "B",
+      "glyph": "B",
+      "label": "大写 B",
+      "count": 2
+    },
+    {
+      "id": "c",
+      "glyph": "c",
+      "label": "小写 c",
+      "count": 2
+    },
+    {
+      "id": "{",
+      "glyph": "{",
+      "label": "左花括号",
+      "count": 2
+    },
+    {
+      "id": "}",
+      "glyph": "}",
+      "label": "右花括号",
+      "count": 2
+    },
+    {
+      "id": "α",
+      "glyph": "α",
+      "label": "阿尔法 α",
+      "count": 2
+    },
+    {
+      "id": "ε",
+      "glyph": "ε",
+      "label": "艾普西隆 ε",
+      "count": 2
+    },
+    {
+      "id": "L",
+      "glyph": "L",
+      "label": "大写 L",
+      "count": 1
+    },
+    {
+      "id": "P",
+      "glyph": "P",
+      "label": "大写 P",
+      "count": 1
+    },
+    {
+      "id": "Q",
+      "glyph": "Q",
+      "label": "大写 Q",
+      "count": 1
+    },
+    {
+      "id": "R",
+      "glyph": "R",
+      "label": "大写 R",
+      "count": 1
+    },
+    {
+      "id": "U",
+      "glyph": "U",
+      "label": "大写 U",
+      "count": 1
+    },
+    {
+      "id": "[",
+      "glyph": "[",
+      "label": "左方括号",
+      "count": 1
+    },
+    {
+      "id": "]",
+      "glyph": "]",
+      "label": "右方括号",
+      "count": 1
+    },
+    {
+      "id": "d",
+      "glyph": "d",
+      "label": "小写 d",
+      "count": 1
+    },
+    {
+      "id": "f",
+      "glyph": "f",
+      "label": "小写 f",
+      "count": 1
+    },
+    {
+      "id": "j",
+      "glyph": "j",
+      "label": "小写 j",
+      "count": 1
+    },
+    {
+      "id": "v",
+      "glyph": "v",
+      "label": "小写 v",
+      "count": 1
+    },
+    {
+      "id": "·",
+      "glyph": "·",
+      "label": "点乘号",
+      "count": 1
+    },
+    {
+      "id": "ℝ",
+      "glyph": "ℝ",
+      "label": "实数集",
+      "count": 1
+    },
+    {
+      "id": "∈",
+      "glyph": "∈",
+      "label": "属于",
+      "count": 1
+    },
+    {
+      "id": "≠",
+      "glyph": "≠",
+      "label": "不等于",
+      "count": 1
+    },
+    {
+      "id": "≫",
+      "glyph": "≫",
+      "label": "远大于",
+      "count": 1
+    }
+  ],
+  "procedural_structures": [
+    {
+      "command": "\\frac",
+      "label": "分式线",
+      "count": 26
+    },
+    {
+      "command": "\\sqrt",
+      "label": "根号",
+      "count": 0
+    },
+    {
+      "command": "\\int",
+      "label": "积分号",
+      "count": 1
+    },
+    {
+      "command": "\\sum",
+      "label": "求和号",
+      "count": 3
+    },
+    {
+      "command": "\\left",
+      "label": "伸缩左定界符",
+      "count": 4
+    },
+    {
+      "command": "\\right",
+      "label": "伸缩右定界符",
+      "count": 4
+    },
+    {
+      "command": "\\hat",
+      "label": "帽形重音",
+      "count": 13
+    }
+  ],
+  "sdt_reference_hanzi": [
+    {
+      "id": "一",
+      "glyph": "一",
+      "label": "一",
+      "count": 9,
+      "structure": "独体"
+    },
+    {
+      "id": "人",
+      "glyph": "人",
+      "label": "人",
+      "count": 4,
+      "structure": "独体"
+    },
+    {
+      "id": "大",
+      "glyph": "大",
+      "label": "大",
+      "count": 15,
+      "structure": "独体"
+    },
+    {
+      "id": "小",
+      "glyph": "小",
+      "label": "小",
+      "count": 23,
+      "structure": "独体"
+    },
+    {
+      "id": "矩",
+      "glyph": "矩",
+      "label": "矩",
+      "count": 37,
+      "structure": "左右"
+    },
+    {
+      "id": "阵",
+      "glyph": "阵",
+      "label": "阵",
+      "count": 37,
+      "structure": "左右"
+    },
+    {
+      "id": "扰",
+      "glyph": "扰",
+      "label": "扰",
+      "count": 35,
+      "structure": "左右"
+    },
+    {
+      "id": "误",
+      "glyph": "误",
+      "label": "误",
+      "count": 38,
+      "structure": "左右"
+    },
+    {
+      "id": "算",
+      "glyph": "算",
+      "label": "算",
+      "count": 13,
+      "structure": "上下"
+    },
+    {
+      "id": "条",
+      "glyph": "条",
+      "label": "条",
+      "count": 23,
+      "structure": "上下"
+    },
+    {
+      "id": "界",
+      "glyph": "界",
+      "label": "界",
+      "count": 14,
+      "structure": "上下"
+    },
+    {
+      "id": "等",
+      "glyph": "等",
+      "label": "等",
+      "count": 8,
+      "structure": "上下"
+    },
+    {
+      "id": "因",
+      "glyph": "因",
+      "label": "因",
+      "count": 4,
+      "structure": "包围或半包围"
+    },
+    {
+      "id": "图",
+      "glyph": "图",
+      "label": "图",
+      "count": 5,
+      "structure": "包围或半包围"
+    },
+    {
+      "id": "同",
+      "glyph": "同",
+      "label": "同",
+      "count": 9,
+      "structure": "包围或半包围"
+    },
+    {
+      "id": "病",
+      "glyph": "病",
+      "label": "病",
+      "count": 11,
+      "structure": "包围或半包围"
+    },
+    {
+      "id": "微",
+      "glyph": "微",
+      "label": "微",
+      "count": 6,
+      "structure": "复杂多部件"
+    },
+    {
+      "id": "缩",
+      "glyph": "缩",
+      "label": "缩",
+      "count": 5,
+      "structure": "复杂多部件"
+    },
+    {
+      "id": "激",
+      "glyph": "激",
+      "label": "激",
+      "count": 1,
+      "structure": "复杂多部件"
+    },
+    {
+      "id": "谱",
+      "glyph": "谱",
+      "label": "谱",
+      "count": 1,
+      "structure": "复杂多部件"
+    }
+  ]
+}

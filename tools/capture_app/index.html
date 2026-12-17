@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>笔迹采集</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16Zm1-1 4 4M14 6l4 4"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="undoIcon" viewBox="0 0 24 24"><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4M9 4 4 9l5 5"/></symbol>
+    <symbol id="erase" viewBox="0 0 24 24"><path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-5-5a1.5 1.5 0 0 1 0-2ZM8 8l8 8m-4 4h9"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11H2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="album" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 18 5-5 3 3 5-6 5 6"/></symbol>
+  </svg>
+  <header>
+    <div class="topbar wrap">
+      <h1>
+        <img src="/mark.svg" width="38" height="36" alt="">
+        笔迹采集
+      </h1>
+      <nav aria-label="采集类型">
+        <button data-tab="math" aria-pressed="true">数学符号与标点</button>
+        <button data-tab="refs">SDT 参考字</button>
+        <button data-tab="repair">汉字补录</button>
+        <button data-tab="photos">空白纸上传</button>
+      </nav>
+      <label class="toggle" title="Pen Only · 关闭后可用手指或鼠标">
+        <svg><use href="#pen"/></svg>仅手写笔
+        <input type="checkbox" role="switch" id="penOnly" checked aria-label="仅手写笔 / Pen Only">
+      </label>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="loading" role="status">正在读取采集清单…</p>
+    <section id="workspace" hidden>
+      <aside>
+        <div class="library-head">
+          <div class="row">
+            <h2 id="listTitle">符号清单</h2>
+            <label class="filter"><input type="checkbox" id="unfinished">仅看未完成</label>
+          </div>
+          <div class="row progress-label"><span id="progressText"></span><span id="total"></span></div>
+          <progress id="progress" aria-label="采集进度"></progress>
+        </div>
+        <div id="catalog"></div>
+      </aside>
+      <div id="writer">
+        <form id="manual" hidden>
+          <label for="hanzi">汉字补录</label>
+          <input id="hanzi" type="text" placeholder="输入一个汉字" autocomplete="off" required>
+          <button class="primary">开始书写</button>
+        </form>
+        <div class="row current">
+          <div class="target">
+            <strong id="glyph"></strong>
+            <div><h2 id="label"></h2><span id="meta"></span></div>
+          </div>
+          <div class="stepper">
+            <button id="prev" aria-label="上一个"><svg><use href="#left"/></svg></button>
+            <span id="position"></span>
+            <button id="next" aria-label="下一个"><svg><use href="#right"/></svg></button>
+          </div>
+        </div>
+
+        <div id="sheet">
+          <div id="guides" aria-hidden="true">
+            <span>大写线</span><span>x 高度</span><span>基线</span>
+          </div>
+          <svg id="rice" viewBox="0 0 100 100" aria-hidden="true">
+            <rect x="0" y="0" width="100" height="100"/>
+            <path d="M0 0 100 100M0 100 100 0M0 50h100M50 0v100"/>
+          </svg>
+          <canvas id="pad" aria-label="手写画布"></canvas>
+          <div id="meter">笔压 <meter min="0" max="1" value="0" aria-label="当前笔压"></meter></div>
+          <span id="strokeCount"></span>
+        </div>
+        <div class="row actions">
+          <div>
+            <button id="undo"><svg><use href="#undoIcon"/></svg>撤销</button>
+            <button id="clear"><svg><use href="#erase"/></svg>清空</button>
+          </div>
+          <div>
+            <button id="save">保存</button>
+            <button id="advance" class="primary">保存并下一个<svg><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+        <div class="saved">
+          <h3 id="savedTitle">已存样本</h3>
+          <div id="variants"></div>
+          <span id="hint"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="photos" hidden>
+      <div class="upload">
+        <h2>空白纸拍照上传</h2>
+        <p>将纸张平放在均匀的光线下，镜头正对纸面，保留四个纸角。</p>
+        <div class="buttons">
+          <button id="shoot" class="primary"><svg><use href="#camera"/></svg>拍照上传</button>
+          <button id="choose"><svg><use href="#album"/></svg>从相册选择</button>
+        </div>
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <small>支持 JPEG、PNG、WebP，单张最多 23 MB</small>
+      </div>
+      <h3 id="galleryTitle">已上传照片</h3>
+      <div id="gallery"></div>
+    </section>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+  </main>
+</body>
+</html>

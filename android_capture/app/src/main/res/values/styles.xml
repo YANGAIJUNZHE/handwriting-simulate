@@ -1,0 +1,10 @@
+<resources>
+    <style name="Capture" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#006C61</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F3F6F5</item>
+        <item name="android:navigationBarColor">#152F34</item>
+        <item name="android:windowBackground">#F3F6F5</item>
+    </style>
+</resources>

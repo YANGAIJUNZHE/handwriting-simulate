@@ -1,0 +1,38 @@
+/* Fixed CSS units (10 px/mm). DPI affects the final coordinate transform only. */
+body { margin: 0; font: 46px/var(--leading) KaiTi, STKaiti, serif; }
+.page { box-sizing: border-box; padding: 240px 220px; width: var(--w); height: var(--h); }
+.block { text-align: left; line-break: strict; overflow-wrap: anywhere; padding-bottom: 11px; }
+.paragraph { text-indent: 2em; }
+.list_item { padding-left: 1.4em; text-indent: -1.4em; }
+.title, .h2, .h3 { font-weight: bold; break-after: avoid; }
+.title { font-size: 68px; text-align: center; line-height: 118px; padding-bottom: 26px; }
+.h2 { font-size: 55px; padding-top: 14px; }
+.h3 { font-size: 50px; }
+.caption { font-size: 40px; text-align: center; text-wrap: balance; line-height: 70px; }
+.figure { width: 94%; margin: 0 auto; aspect-ratio: 1704 / 1151; padding: 0; }
+.code, code { font-family: Consolas, monospace; font-size: 36px; }
+.code { white-space: pre-wrap; line-height: 61px; padding: 0; }
+[data-eq], .math-tail { display: inline-block; text-indent: 0; white-space: nowrap; }
+[data-eq] { line-height: 1.25; }
+.anchor { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+[data-eq] .katex { font-size: 1.09em; }
+.display_math { text-align: center; font-size: 50px; padding: 9px 0 20px; }
+.display_math .katex-display, .display_math .katex-display > .katex,
+.display_math .katex-display > .katex > .katex-html { display: inline; margin: 0; }
+.table { border-collapse: collapse; width: 100%; font-size: 35px; line-height: 1.55; table-layout: auto; }
+td, th { text-align: center; border: 2px solid; height: 77px; padding: 5px 4px; }
+td { white-space: nowrap; padding-inline: 10px; }
+td:first-child, th:first-child { width: 7%; }
+th { height: 122px; text-wrap: balance; }
+th [data-eq] { display: inline-block; }
+
+/* The grid paginator allocates whitespace in whole writing rows. */
+.stationery .block { padding-block: 0; }
+.stationery .block:not(.table) { line-height: var(--leading); }
+.stationery .table { width: calc(100% - 14px); margin-inline: auto; }
+.stationery td { height: calc(var(--leading) - 12px); }
+.stationery th {
+  height: calc(var(--leading) * 1.8 - 12px);
+  line-height: calc(var(--leading) * .84);
+}
+.stationery th [data-eq] { display: block; }

@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Node.js
+node_modules/
+
+# Generated outputs and sharing archives
+output/
+dist/
+*_share.zip
+
+# Personal handwriting samples, stationery photos, and large third-party data
+data/user_samples/
+data/paper_photos/
+data/Chinese_content.pkl
+data/colab_sdt_input/
+data/colab_sdt_input.zip
+data/inventory.json
+data/qa_flagged_hanzi.json
+
+# Colab generated artifacts
+colab/hanzi_strokes.json
+colab/qa_flagged_hanzi.json
+colab/sdt_qa.json
+colab/sdt_contact_sheet.png
+colab/sdt_outputs.zip
+
+# Local manuscripts & scratch notes (remove if you want to track your own docs)
+论文/
+初步构想.txt
+
+# Android build caches, local SDK path, and private debug keystore
+android_capture/.android/
+android_capture/.gradle/
+android_capture/build/
+android_capture/app/build/
+android_capture/local.properties
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
