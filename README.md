@@ -91,7 +91,10 @@
 出于隐私与体积考虑，开源仓库**不包含**原作者的个人手写样本（`data/`）、个人信纸照片及课程论文原文。你可以直接用自己的 Markdown 文档和合成纸面跑通渲染：
 
 ```bash
-# 使用仓库自带示例文稿 + 合成横线纸 + 回退字体预览整条管线
+# 1) 生成文稿字表（course_essay / planb_v14 校验覆盖所需；若仅用 --style legacy 可跳过）
+python -m src.cli inventory --paper examples/ode_stability_demo.md
+
+# 2) 使用仓库自带示例文稿 + 合成横线纸 + 回退字体预览整条管线
 python -m src.cli render \
   --paper examples/ode_stability_demo.md \
   --style course_essay \
