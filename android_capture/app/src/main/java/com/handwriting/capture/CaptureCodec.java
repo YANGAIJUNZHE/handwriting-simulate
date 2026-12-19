@@ -15,6 +15,9 @@ import java.util.UUID;
 /** Capture format shared with tools/capture_app/samples.py. No Android dependencies. */
 final class CaptureCodec {
     static final int MAX_POINTS = 50000, MAX_STROKES = 512;
+    static final int TABLE_MAX_POINTS = 200000, TABLE_MAX_STROKES = 2048;
+    static final int TABLE_WIDTH = 1610, TABLE_HEIGHT = 900;
+    static final int[] TABLE_RULE_LINES_Y = {50, 150, 250, 350, 450, 550, 650, 750, 850};
     private static final DateTimeFormatter ISO = utc("yyyy-MM-dd'T'HH:mm:ss.SSSSSSxxx");
     private static final DateTimeFormatter FILE_TIME = utc("yyyyMMdd'T'HHmmssSSSSSS'Z'");
 
@@ -94,6 +97,38 @@ final class CaptureCodec {
                 .put("x_max", right).put("y_max", bottom).put("width", width).put("height", height);
         return new JSONObject().put("strokes", paths).put("raw_bbox", box)
                 .put("created_at", ISO.format(Instant.now()));
+    }
+
+    static JSONObject encodeTableCapture(String name, List<List<Point>> strokes,
+                                         double left, double top, double width, double height) throws JSONException {
+        if (strokes.isEmpty() || strokes.size() > TABLE_MAX_STROKES)
+            throw new IllegalArgumentException("表格需要 1 到 2048 条笔画");
+        if (!(width > 1 && height > 1))
+            throw new IllegalArgumentException("无效的表格画布尺寸");
+        int count = 0;
+        JSONArray paths = new JSONArray();
+        for (List<Point> path : strokes) {
+            count += path.size();
+            if (path.isEmpty() || count > TABLE_MAX_POINTS)
+                throw new IllegalArgumentException("表格笔画为空或采样点过多");
+            JSONArray points = new JSONArray();
+            for (Point p : path) {
+                if (!(Math.abs(p.x) <= 1e16 && Math.abs(p.y) <= 1e16 &&
+                        p.pressure >= 0 && p.pressure <= 1 && p.ms >= 0 && p.ms <= 1e16))
+                    throw new IllegalArgumentException("无效的采样点");
+                double lx = Math.rint(Math.max(0, Math.min(TABLE_WIDTH, (p.x - left) * TABLE_WIDTH / width)) * 100.0) / 100.0;
+                double ly = Math.rint(Math.max(0, Math.min(TABLE_HEIGHT, (p.y - top) * TABLE_HEIGHT / height)) * 100.0) / 100.0;
+                double pr = Math.rint(p.pressure * 10000.0) / 10000.0;
+                points.put(new JSONArray().put(lx).put(ly).put(pr).put(p.ms));
+            }
+            paths.put(points);
+        }
+        String label = name == null || name.trim().isEmpty() ? "Hilbert计算结果" : name.trim();
+        return new JSONObject()
+                .put("id", id())
+                .put("name", label)
+                .put("timestamp", ISO.format(Instant.now()))
+                .put("strokes", paths);
     }
 
     static List<List<Point>> paths(JSONObject record) throws JSONException {

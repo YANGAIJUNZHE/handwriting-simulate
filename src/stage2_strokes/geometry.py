@@ -111,7 +111,10 @@ def fit_strokes(paths, glyph, source, rng, *, sample=False, warp=False, math_war
     angle = radians(glyph.get("angle", 0))
     shear = glyph.get("shear", 0) - (.13 if glyph.get("italic") and not sample else 0)
     if sample:
-        shear += rng.uniform(-.015, .015)
+        if style.neat_title_hanzi and glyph.get("block_kind") == "title":
+            shear += rng.uniform(-.006, .006)
+        else:
+            shear += rng.uniform(-.015, .015)
     if policy == "vertical":
         # Protect '1' and '‖' natural slant, while allowing parentheses fuller expression.
         if key == "1":

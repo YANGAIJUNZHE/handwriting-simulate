@@ -10,6 +10,7 @@ from statistics import median
 from ..writing_style import LEGACY_STYLE, resolve_style
 from .joint_formula_layout import evaluate_joint_two_row_dock
 from .line_fitting import (
+    _build_eq_clusters,
     compress_eq_horizontally,
     compression_penalty,
     line_elastic_budget,
@@ -17,6 +18,8 @@ from .line_fitting import (
     solve_weighted_compression,
 )
 from .math_layout import (
+    REL_SYMS,
+    _recompute_eq_box,
     compact_equation,
     equation_axis_y,
     equation_profile,
@@ -100,6 +103,120 @@ def _sample_right_reserve(rng, em):
     return rng.uniform(1.75, 2.80) * em
 
 
+def _math_breaks(equation, unit):
+    """Offer cuts only between whole clusters, outside paired delimiters."""
+    visible = [o for k, o in equation["members"] if k != "equations"]
+    if any(o.get("type") == "delim" for o in visible):
+        return [equation]
+    clusters = _build_eq_clusters(visible, unit)
+    pairs = {"(": ")", "[": "]", "{": "}", "‖": "‖", "|": "|", "⟨": "⟩"}
+    operators = REL_SYMS | set("+-−×,;")
+    stack, cuts = [], []
+    previous = None
+    for i, (_, _, members) in enumerate(clusters):
+        bases = [o for o in members if o.get("ast_role") in ("base", "hat_target")]
+        for g in sorted(bases, key=lambda o: o["x"]):
+            ch = g["text"]
+            if stack and ch == stack[-1]:
+                stack.pop()
+            elif ch in pairs:
+                stack.append(pairs[ch])
+            elif ch in pairs.values():
+                return [equation]
+            elif (not stack and len(members) == 1 and ch in operators
+                  and i and i + 1 < len(clusters) and previous not in operators
+                  and g.get("op_role") != "unary_minus"):
+                cuts.append(i + 1)
+            previous = ch
+    if stack or not cuts:
+        return [equation]
+
+    pieces = []
+    start = 0
+    for end in cuts + [len(clusters)]:
+        ids = {id(o) for _, _, group in clusters[start:end] for o in group}
+        members = [(k, o) for k, o in equation["members"] if id(o) in ids]
+        if not any(k == "glyphs" for k, _ in members):
+            return [equation]
+        x = clusters[start][0]
+        pieces.append(dict(equation, x=x, w=clusters[end - 1][1] - x,
+                           members=members, fragment=start))
+        start = end
+    return pieces
+
+
+def _join_math_fragments(units, equations):
+    """Materialize only selected breaks, with one equation box per physical line."""
+    joined = []
+    for u in units:
+        if "fragment" not in u:
+            joined.append(u)
+        elif joined and joined[-1].get("eq_id") == u["eq_id"]:
+            prev = joined[-1]
+            prev["members"].extend(u["members"])
+            prev["w"] = u["x"] + u["w"] - prev["x"]
+        else:
+            joined.append(dict(u, members=list(u["members"])))
+    for u in joined:
+        if "fragment" not in u:
+            continue
+        eq = equations[u["eq_id"]].copy()
+        if u["fragment"]:
+            eq["eq_id"] += f'_part{u["fragment"]}'
+            for _, obj in u["members"]:
+                obj["eq_id"] = eq["eq_id"]
+        _recompute_eq_box(eq, [o for _, o in u["members"]])
+        u["members"].append(("equations", eq))
+    return joined
+
+
+_GAP_RECOVERY = .66
+_TAPER_EM = 10.
+_MAX_NARROWING = .18
+
+
+def _end_budget(width, em, gaps, floors):
+    # A linear scale ramp from 1 to .82 saves 9% of the last ten em.
+    spacing = _GAP_RECOVERY * sum(max(0, g - f) for g, f in zip(gaps, floors))
+    return spacing + .5 * _MAX_NARROWING * min(width - spacing, _TAPER_EM * em)
+
+
+def _squeeze_end(units, gaps, floors, width, deficit, em):
+    """Map both edges of every ink box through one monotone horizontal curve."""
+    budget = _end_budget(width, em, gaps, floors)
+    intensity = min(1., deficit / max(budget, 1e-6))
+    for i, (gap, floor) in enumerate(zip(gaps, floors)):
+        cut = _GAP_RECOVERY * intensity * max(0., gap - floor)
+        gaps[i] -= cut
+        deficit -= cut
+        width -= cut
+    span = max(1e-6, min(width, _TAPER_EM * em))
+    saving = min(.5 * _MAX_NARROWING * span, max(0., deficit))
+
+    def mapped(x):
+        t = max(0., (x - width + span) / span)
+        return x - saving * t * t
+
+    cursor = 0.
+    for i, u in enumerate(units):
+        if i:
+            gap = gaps[i - 1]
+            gaps[i - 1] = mapped(cursor + gap) - mapped(cursor)
+            cursor += gap
+        end = cursor + u["w"]
+        if end > width - span:
+            for _, obj in u["members"]:
+                x = cursor + obj["x"] - u["x"]
+                w = mapped(x + obj["w"]) - mapped(x)
+                if obj["w"] > 0:
+                    obj["end_scale"] = w / obj["w"]
+                obj["x"] = u["x"] + mapped(x) - mapped(cursor)
+                obj["w"] = w
+            u["w"] = mapped(end) - mapped(cursor)
+        cursor = end
+    return intensity
+
+
 def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
                         no_indent=False, compact_done=False, mutate=True,
                         style=LEGACY_STYLE, layout_rng=None, page_left_bias=0.0,
@@ -170,6 +287,12 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
 
     em = median([u["em"] for u in units]) if units else 54.0 * unit
 
+    squeeze = style.line_end_squeeze
+    if squeeze:
+        units = [piece for u in units for piece in (
+            _math_breaks(u, unit) if u["kind"] == "eq" and not eq_objs[u["eq_id"]].get("display")
+            else [u])]
+
     # Group raw units into indivisible inline atoms.
     atoms = []
     i = 0
@@ -235,6 +358,8 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
         if b["space_before"]:
             return 0.27 * em
         if a["kind"] == "eq" and b["kind"] == "eq":
+            if a["eq_id"] == b["eq_id"]:
+                return b["x"] - a["x"] - a["w"]
             return 0.22 * em
         if a["kind"] == "eq" and b["kind"] == "glyph":
             if b["text"] in CLOSE_PUNCT:
@@ -259,6 +384,8 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
         if b["space_before"]:
             return 0.16 * em
         if a["kind"] == "eq" and b["kind"] == "eq":
+            if a["eq_id"] == b["eq_id"]:
+                return unit_gap(a, b)
             return 4.8 * unit
         if a["kind"] == "eq" and b["kind"] == "glyph":
             return 2.5 * unit if b["text"] in CLOSE_PUNCT else 4.2 * unit
@@ -335,18 +462,52 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
     nxt_break = [n] * (n + 1)
     dp[n] = 0.0
 
+    polish = ragged and style.name == "planb_v14"
+    if polish:
+        # Keep this stream independent of the normal layout RNG.
+        # The same candidate start always receives the same offset
+        # in DP, dry runs and the final positioning pass.
+        r = Random(f"v14:{page_left_bias}:{block_id.split('_')[0]}")
+
+        if first_indent and block_kind == "paragraph":
+            first_indent = em * r.uniform(1.45 if style.organic_layout else 1.65, 2.35)
+
+        bias = .53 * em + r.uniform(-.30, .30) * em + page_left_bias
+        wrist = r.gauss(0, (.27 if style.organic_layout else .20) * em)
+        starts = []
+
+        # Correlation decays with accumulated handwriting distance.
+        # A complete line has approximately rho = .68.
+        for j in range(n):
+            if j:
+                distance = pref_w[j] - pref_w[j - 1]
+                rho = .68 ** (distance / max(em, full_cap))
+                wrist = (
+                    rho * wrist
+                    + (1 - rho * rho) ** .5
+                    * r.gauss(0, style.line_start_sigma_px * unit * 1.55)
+                )
+
+            starts.append(max(.08 * em, min(1.10 * em, bias + wrist)))
+
+        # The docking algorithm supplies its own left-hand guard.
+        if constrained_first_line and no_indent:
+            starts[0] = 6 * unit
+
     for i0 in range(n - 1, -1, -1):
         indent = first_indent if i0 == 0 else cont_indent
         is_first_para = (i0 == 0 and block_kind == "paragraph" and not no_indent)
         is_constrained = (i0 == 0 and (first_line_right_limit is not None or constrained_first_line))
         extra_left = (line_start_offsets[0] if i0 == 0 else line_start_offsets[min(len(line_start_offsets) - 1, 1 + i0 // 16)]) if ragged else 0.0
+        if polish:
+            extra_left = starts[i0]
         line_right_edge = (min(right_edge, first_line_right_limit) if (i0 == 0 and first_line_right_limit is not None) else right_edge)
         line_nom_edge = (min(nom_right_edge, first_line_right_limit) if (i0 == 0 and first_line_right_limit is not None) else nom_right_edge)
         pad_r = 10.0 * unit if is_constrained else (26.0 * unit if style.pack_lines_full else 24.0 * unit)
         line_full_cap = (line_right_edge - left_edge) - pad_r
-        cap = max(3.5 * em, line_full_cap - indent - (extra_left - 6.0 * unit if ragged else 0.0))
+        cap = (line_right_edge - left_edge - extra_left - indent - 15 * unit) if polish else max(3.5 * em, line_full_cap - indent - (extra_left - 6.0 * unit if ragged else 0.0))
         nom_cap = max(3.5 * em, (line_nom_edge - left_edge) - (4.0 * unit if style.pack_lines_full else 24.0 * unit) - indent - (extra_left - 6.0 * unit if ragged else 0.0))
-        if not style.pack_lines_full or is_constrained:
+        if polish or not style.pack_lines_full or is_constrained:
             nom_cap = cap
         best_cost = INF
         best_j = i0 + 1
@@ -358,13 +519,36 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
                 max_overflow = 1.30
             else:
                 max_overflow = 1.18 if ends_with_eq else (1.02 if ragged else 1.045)
+            if polish and not squeeze and j0 > i0 + 1 and L > cap + .24 * em:
+                break
             if j0 > i0 + 1 and L > cap * max_overflow:
                 break
             is_last = (j0 == n)
             slack = cap - L
             nom_slack = nom_cap - L
             sem_cost = semantic_break_cost(atoms, j0, constrained=is_constrained) if (style.semantic_reflow and not is_last) else 0.0
-            if is_last:
+            if squeeze:
+                # Prefer filling this line over preserving a compound word or balancing
+                # future lines. Keep a small cost for splitting an inline expression.
+                cost = 0.
+                if slack < 0:
+                    span = [u for atom in atoms[i0:j0] for u in atom]
+                    gaps = [unit_gap(a, b) for a, b in zip(span, span[1:])]
+                    floors = [unit_gap_floor(a, b) for a, b in zip(span, span[1:])]
+                    budget = _end_budget(L, em, gaps, floors)
+                    if -slack > budget and j0 > i0 + 1:
+                        break
+                    cost = 3.0 * (slack / max(1., budget)) ** 2
+                elif not is_last:
+                    cost = 2.0 * (max(0., slack - max(0., target_slack)) / em) ** 2
+                if is_last:
+                    if i0 and L < 2.2 * em:
+                        cost += 16.
+                elif atoms[j0][0].get("fragment"):
+                    cost += 2.5
+                elif atom_tail_char(j0 - 1):
+                    cost += max(-.5, min(1., .12 * sem_cost))
+            elif is_last:
                 ems = L / max(1.0, em)
                 if L > cap:
                     if style.constrained_line_fitting and ragged and not is_constrained:
@@ -373,7 +557,7 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
                         span_f = [unit_gap_floor(a, b) for a, b in zip(span_u, span_u[1:])]
                         budget = line_elastic_budget(
                             span_u, span_g, span_f, indent, extra_left, em, unit,
-                            is_first_para_line=is_first_para,
+                            is_first_para_line=is_first_para, lock_start=polish,
                         )
                         if L - cap <= budget["total"]:
                             cost = compression_penalty(budget, L - cap, em)
@@ -415,7 +599,7 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
                         span_f = [unit_gap_floor(a, b) for a, b in zip(span_u, span_u[1:])]
                         budget = line_elastic_budget(
                             span_u, span_g, span_f, indent, extra_left, em, unit,
-                            is_first_para_line=is_first_para,
+                            is_first_para_line=is_first_para, lock_start=polish,
                         )
                         deficit = -slack
                         if deficit > budget["total"]:
@@ -450,7 +634,7 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
                         span_f = [unit_gap_floor(a, b) for a, b in zip(span_u, span_u[1:])]
                         budget = line_elastic_budget(
                             span_u, span_g, span_f, indent, extra_left, em, unit,
-                            is_first_para_line=is_first_para,
+                            is_first_para_line=is_first_para, lock_start=polish,
                         )
                         deficit = -slack
                         if deficit > budget["total"]:
@@ -468,7 +652,7 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
                     cost = (r ** 2) * (1.2 if r <= 1.5 else 2.8)
                 else:
                     cost = ((-slack) / em) ** 2 * 13.0
-            total = cost + dp[j0]
+            total = cost + (.55 if squeeze else 1.) * dp[j0]
             if total < best_cost:
                 best_cost = total
                 best_j = j0
@@ -483,10 +667,10 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
         while idx < n:
             end = nxt_break[idx]
             indent = first_indent if line_no == 0 else cont_indent
-            extra_left = line_start_offsets[min(len(line_start_offsets) - 1, line_no)] if ragged else 6.0 * unit
+            extra_left = starts[idx] if polish else line_start_offsets[min(len(line_start_offsets) - 1, line_no)] if ragged else 6.0 * unit
             line_right_edge = (min(right_edge, first_line_right_limit) if (line_no == 0 and first_line_right_limit is not None) else right_edge)
             line_full_cap = (line_right_edge - left_edge) - (12.0 * unit if (line_no == 0 and first_line_right_limit is not None) else 24.0 * unit)
-            cap = max(3.5 * em, line_full_cap - indent - (extra_left - 6.0 * unit if ragged else 0.0))
+            cap = (line_right_edge - left_edge - extra_left - indent - 15 * unit) if polish else max(3.5 * em, line_full_cap - indent - (extra_left - 6.0 * unit if ragged else 0.0))
             lines_meta.append((span_width(idx, end), cap))
             idx = end
             line_no += 1
@@ -499,22 +683,26 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
         end = nxt_break[idx]
         line_atoms = atoms[idx:end]
         line_units = [u for a in line_atoms for u in a]
+        if squeeze:
+            line_units = _join_math_fragments(line_units, eq_objs)
         indent = first_indent if line_no == 0 else cont_indent
         is_first_para = (line_no == 0 and block_kind == "paragraph" and not no_indent)
-        extra_left = line_start_offsets[min(len(line_start_offsets) - 1, line_no)] if ragged else 6.0 * unit
+        extra_left = starts[idx] if polish else line_start_offsets[min(len(line_start_offsets) - 1, line_no)] if ragged else 6.0 * unit
         line_right_edge = (min(right_edge, first_line_right_limit) if (line_no == 0 and first_line_right_limit is not None) else right_edge)
         pad_r = 10.0 * unit if ((line_no == 0 and first_line_right_limit is not None) or style.pack_lines_full) else 24.0 * unit
         line_full_cap = (line_right_edge - left_edge) - pad_r
-        cap = max(3.5 * em, line_full_cap - indent - (extra_left - 6.0 * unit if ragged else 0.0))
+        cap = (line_right_edge - left_edge - extra_left - indent - 15 * unit) if polish else max(3.5 * em, line_full_cap - indent - (extra_left - 6.0 * unit if ragged else 0.0))
         nat_w = span_width(idx, end)
         line_gaps = [unit_gap(a, b) for a, b in zip(line_units, line_units[1:])]
         line_floors = [unit_gap_floor(a, b) for a, b in zip(line_units, line_units[1:])]
         line_comp = 0.0
-        if nat_w > cap and len(line_units) > 1:
+        if squeeze and nat_w > cap:
+            line_comp = _squeeze_end(line_units, line_gaps, line_floors, nat_w, nat_w - cap, em)
+        elif nat_w > cap and len(line_units) > 1:
             if style.constrained_line_fitting and ragged:
                 budget = line_elastic_budget(
                     line_units, line_gaps, line_floors, indent, extra_left, em, unit,
-                    is_first_para_line=is_first_para,
+                    is_first_para_line=is_first_para, lock_start=polish,
                 )
                 deficit = nat_w - cap
                 line_comp = min(1.0, deficit / max(1e-6, budget["total"]))
@@ -610,6 +798,12 @@ def _reflow_prose_block(items, block_id, block_kind, bounds, pitch, unit, *,
                     obj["line_id"] = line_id
                 if line_no == 0 and first_line_right_limit is not None and k == "glyphs":
                     obj["line_right_bound"] = first_line_right_limit
+                if polish and k == "glyphs":
+                    obj.update(
+                        line_left_bound=left_edge + extra_left + indent,
+                        indent_em=indent / em,
+                        return_em=extra_left / em,
+                    )
                 if line_comp > 0.0 and k == "glyphs":
                     obj["line_compression"] = line_comp
                 line_items.append((k, obj))
@@ -1170,6 +1364,10 @@ def paginate(sheet, blocks, settings, geometry, *, style=LEGACY_STYLE, seed=0):
                 cur_grp = units[j][2]
                 tail_g = [o for k_o, o in cur_grp[-1][0] if k_o == "glyphs"] if cur_grp else []
                 if tail_g and tail_g[-1].get("text") in "为有得则即：:":
+                    # A complete multi-line lead-in may fill the sheet exactly.
+                    # Keep short or partial lead-ins with the formula.
+                    if style.organic_layout and rows >= 2 and row + rows == len(rules):
+                        break
                     needed += units[j + 1][1]
                     break
             if (current not in ("title", "h2", "h3")

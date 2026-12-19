@@ -16,20 +16,20 @@ dist/
 *_share.zip
 
 # Personal handwriting samples, stationery photos, and large third-party data
-data/user_samples/
-data/paper_photos/
-data/Chinese_content.pkl
-data/colab_sdt_input/
-data/colab_sdt_input.zip
-data/inventory.json
-data/qa_flagged_hanzi.json
+data/
 
-# Colab generated artifacts
+# Colab generated artifacts & remote scratch outputs
 colab/hanzi_strokes.json
+colab/diffink_prose_strokes.json
 colab/qa_flagged_hanzi.json
 colab/sdt_qa.json
 colab/sdt_contact_sheet.png
 colab/sdt_outputs.zip
+colab/planb_results/
+colab/planb_v2_results/
+colab/planb_v2_result.zip
+colab/planb_v2_failed_*/
+colab/planb_v2_download_*/
 
 # Local manuscripts & scratch notes (remove if you want to track your own docs)
 论文/

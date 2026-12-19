@@ -1,29 +1,66 @@
 # Handwriting Simulate
 
-一个将 **Markdown + LaTeX 数学公式** 转化为逼真手写稿与实拍信纸照片的五阶段流水线。支持中文正文、多行/行内数学公式、表格与矢量插图的手写化生成，并提供 OpenCV 快速合成与 Blender Cycles 物理渲染两种成像后端。
+一个将 **Markdown + LaTeX 数学公式 + 表格** 转化为高拟真手写稿与物理级信纸实拍照片的五阶段流水线。
+
+支持中文正文、行内/独立数学公式（分式、上下标、求和/积分、范数与定界符）、手写表格与矢量插图，内置 **Android 平板压感采集端**、**CASIA 真实手写轨迹检索与韵律建模（Plan B / `planb_v14`）**，以及 **OpenCV 快速合成** 与 **Blender Cycles 4K 物理渲染** 双成像后端。
+
+---
 
 ## 效果预览
 
-> 以下示例由第 5 阶段 Blender Cycles 后端在 4096 px 高度下渲染生成（见 `preview/` 目录）：
+> 以下成品由 `planb_v14` 预设 + 第 5 阶段 Blender Cycles 后端在 4096 px 高度（3 页独立纸张微卷建模）下渲染生成（见 [`preview/`](preview/) 目录）：
 
-![多页总览](preview/overview.jpg)
+![三页总览](preview/overview.jpg)
 
-![单页实拍效果](preview/photo_page_01.jpg)
+![首页 4K 物理渲染](preview/photo_page_01.jpg)
+
+![手写表格局部细节](preview/table_crop.jpg)
+
+---
+
+## 核心特性
+
+- **真实笔迹融合（Plan B / `planb_v14`）**
+  - 基于 CASIA-OLHWDB `.pot` 在线手写库筛选同一书写者风格连贯的真实汉字轨迹，并经 GPU OCR 校验与笔压重建（[`colab/run_planb_v2_remote.py`](colab/run_planb_v2_remote.py)、[`src/stage2_strokes/pressure_recovery.py`](src/stage2_strokes/pressure_recovery.py)）。
+  - 独立筛选更端正、风格一致的标题字库并施加稳态落笔节奏（[`tools/curate_neat_title_hanzi.py`](tools/curate_neat_title_hanzi.py)），模拟人先认真写标题再进入正文书写的习惯。
+  - 支持从连续手写表格样本中提取比例/倾角/压感分布，对孤立采集的数字与英文字母进行非破坏性微调（[`tools/tune_math_from_table.py`](tools/tune_math_from_table.py)）。
+- **拟人化手写排版与书写节奏**
+  - **行尾渐进挤写与公式自然断行（`line_end_squeeze`）**：行尾遇到英文词或行内公式时渐进缩窄字宽与字距，避免出现大片空白；超长行内公式仅在顶层运算符/关系符后安全断行，保护分式、上下标与配对括号完整。
+  - **有机不齐布局（`organic_layout`）**：贴近并偶有轻压红线的自然落笔高度、段首缩进与续行左缘漂移、独立公式可变起笔位置与轻微整体倾角、表格同列横向漂移与左松右紧渐进挤写。
+  - **学习型行内韵律（`learned_rhythm`）**：基于真实手写统计拟合行首回行偏移、手腕弧度、字宽与间距耦合。
+- **Android 平板手写笔采集与同步**
+  - 原生 Android 采集端（[`android_capture/`](android_capture/)）支持高采样率手写笔采集数学符号、参考汉字、整页手写表格与信纸实拍图，配合 `adb-install` / `adb-sync` 实现无损双向合并。
+- **物理级 4K 纸面成像**
+  - **Stage 4**：基于弧长与笔压积分绘制 300 DPI 透明墨迹层，同步生成笔压凹痕（bump）与粗糙度（roughness）PBR 贴图。
+  - **Stage 5**：OpenCV 快速实拍/合成成像，以及 Blender Cycles 4K 渲染（逐页独立纸张翘曲与阴影、程序化桌面木纹、自动 OptiX / CUDA / CPU 设备选择）。
+
+---
 
 ## 五阶段架构
 
 | 阶段 | 目录 | 核心职责 |
 | --- | --- | --- |
-| **Stage 1 · 版面排版** | `src/stage1_layout/` | 解析 Markdown 与 LaTeX，借助本地 KaTeX + Playwright/Edge 离线提取逐字形、上下标、分式、表格与插图的精确布局 AST（详见 [`src/stage1_layout/README.md`](src/stage1_layout/README.md)） |
-| **Stage 2 · 笔画规划** | `src/stage2_strokes/` | 整合个人手写汉字/数学符号样本、Colab SDT 模型生成的汉字轨迹、程序化数学结构（分式线/积分号/求和号/定界符）及手绘插图 |
-| **Stage 3 · 书写扰动** | `src/stage3_perturb/` | 按连续书写节奏施加字号、倾角、字距、基线漂移与碰撞回避扰动，保留公式与表格结构约束 |
-| **Stage 4 · 落墨栅格化** | `src/stage4_ink/` | 基于弧长与笔压积分绘制 300 DPI 透明墨迹层，并可选导出笔压凹痕（bump）与粗糙度（roughness）PBR 贴图 |
-| **Stage 5 · 纸面成像** | `src/stage5_compose/` | 支持 **OpenCV** 实拍/合成纸面快速合成，以及 **Blender Cycles** 纸张微卷、桌面木纹、光照与镜头成像（详见 [`src/stage5_compose/README.md`](src/stage5_compose/README.md)） |
+| **Stage 1 · 版面排版** | [`src/stage1_layout/`](src/stage1_layout/) | 解析 Markdown 与 LaTeX，借助本地 KaTeX + Edge/Chromium 离线提取逐字形、上下标、分式、表格与插图 AST，完成信纸网格拟合、行尾渐进挤写、安全公式断行与自动分页（详见 [`src/stage1_layout/README.md`](src/stage1_layout/README.md)） |
+| **Stage 2 · 笔画规划** | [`src/stage2_strokes/`](src/stage2_strokes/) | 整合 CASIA 真实汉字、端正标题字库、个人手写与表格微调数学符号、SDT 生成汉字、程序化数学结构与手绘插图，叠加笔压恢复与笔势连贯 |
+| **Stage 3 · 书写扰动** | [`src/stage3_perturb/`](src/stage3_perturb/) | 施加学习型书写节奏、贴线基线漂移、表格整行联合漂移、公式微倾与严格碰撞回避 |
+| **Stage 4 · 落墨栅格化** | [`src/stage4_ink/`](src/stage4_ink/) | 300 DPI 变宽墨迹渲染、笔锋收尖与 PBR 凹凸/粗糙度贴图导出 |
+| **Stage 5 · 纸面成像** | [`src/stage5_compose/`](src/stage5_compose/) | OpenCV 信纸合成与 Blender Cycles 4K 3D 物理渲染（详见 [`src/stage5_compose/README.md`](src/stage5_compose/README.md)） |
 
-此外还包含：
-- `tools/capture_app/`：局域网网页端手写采集与样本管理工具（支持平板手写笔采集）。
-- `colab/`：基于 [SDT (CVPR 2023)](https://github.com/dailenson/SDT) 的远程/Colab 汉字手写轨迹生成脚本与 Notebook。
-- `tests/`：覆盖清单提取、排版扰动、落墨、信纸拟合、Blender 传参等模块的单元测试。
+### 仓库结构
+
+```text
+├── src/                    # 五阶段核心管线、风格预设 (writing_style.py)、CLI 与 ADB 桥接
+├── android_capture/        # Android 平板手写笔采集端 (Gradle / Java)
+├── tools/
+│   ├── capture_app/        # 局域网 Web 手写采集与质检工具
+│   ├── curate_neat_title_hanzi.py  # 标题端正字库筛选与可视化质检
+│   └── tune_math_from_table.py     # 基于手写表格样本的数字/字母比例与压感微调
+├── colab/                  # Colab GPU 远程脚本 (CASIA Plan B / SDT / DiffInk)
+├── preview/                # 4K Cycles 渲染展示图
+└── tests/                  # 137 项单元测试（涵盖排版、扰动、落墨、信纸与 ADB 同步）
+```
+
+---
 
 ## 环境准备
 
@@ -31,31 +68,29 @@
    ```bash
    pip install -r requirements.txt
    ```
-   > 如本地已安装 `opencv-python`，可不必重复安装 `opencv-python-headless`。Blender Cycles 渲染由外部 Blender 进程完成，宿主 Python 无需安装 `bpy`。
+   > 如本地已安装 `opencv-python`，无需重复安装 `opencv-python-headless`。Blender Cycles 由外部 Blender 进程执行，宿主 Python 无需安装 `bpy`。
 
-2. **Node.js 18+**（用于 Stage 1 的 KaTeX 离线排版）：
+2. **Node.js 18+**（用于 Stage 1 的本地 KaTeX 离线测量）：
    ```bash
    npm install
    ```
-   Stage 1 默认调用本机 Edge/Chromium 离线渲染，如需自定义浏览器路径可设置环境变量 `EDGE_PATH`。
+   默认自动查找本机 Edge / Chromium，如需自定义浏览器路径可设置环境变量 `EDGE_PATH`。
 
-3. **可选依赖**：
-   - **Blender 4.5 LTS+**：仅在使用 `--renderer blender` 时需要，可通过 `--blender-bin` 或环境变量 `BLENDER_BIN` 指定可执行文件路径。
-   - **Google Colab GPU**：仅在需要用 SDT 从少量参考字生成整篇汉字笔画时使用，见 `colab/sdt_hanzi_generator.ipynb`。
+3. **可选组件**：
+   - **Blender 4.5 LTS+**：使用 `--renderer blender` 时需要，可通过 `--blender-bin` 或环境变量 `BLENDER_BIN` 指定路径。
+   - **Google Colab GPU**：需要从 CASIA `.pot` 提取筛选字库或用 SDT 生成整篇汉字时使用（见 `colab/`）。
+   - **Android 平板 + ADB**：需要高采样率压感笔录入数学符号/表格时使用（见 [`android_capture/README.md`](android_capture/README.md)）。
+
+---
 
 ## 快速开始
 
-### 1. 准备自己的文稿与手写样本
+### 1. 零个人数据快速跑通整条管线
 
-由于隐私与体积原因，分享包默认**不包含**原作者的个人手写样本（`data/user_samples/`）、个人信纸实拍图（`data/paper_photos/`）、示例课程论文及 28 MB 的 `Chinese_content.pkl`。
-
-你可以按以下方式运行自己的 Markdown 文稿：
+出于隐私与体积考虑，开源仓库**不包含**原作者的个人手写样本（`data/`）、个人信纸照片及课程论文原文。你可以直接用自己的 Markdown 文档和合成纸面跑通渲染：
 
 ```bash
-# 1）启动网页端采集工具，在电脑或平板浏览器录入数学符号与参考汉字
-python -m src.cli capture
-
-# 2）无需个人样本也可先用合成纸面 + 回退字体跑通整条渲染管线
+# 使用合成横线纸 + 回退字体预览整条管线
 python -m src.cli render \
   --paper path/to/your_doc.md \
   --style course_essay \
@@ -64,41 +99,69 @@ python -m src.cli render \
   --output-dir output/demo
 ```
 
-### 2. 使用实拍信纸与 Blender Cycles 渲染
+### 2. 采集自己的手写符号与信纸
 
-将整幅裁切好的横线信纸照片放入 `data/paper_photos/`，然后运行：
+```bash
+# 方式 A：启动局域网 Web 采集工具
+python -m src.cli capture
+
+# 方式 B：配合 Android 平板采集端安装与双向同步
+python -m src.cli adb-install
+python -m src.cli adb-sync
+```
+
+将整幅裁切好的横线信纸照片放入 `data/paper_photos/`，准备好 `data/user_samples/` 样本库后，即可使用实拍纸面与 Blender Cycles 4K 渲染：
+
+```bash
+# 使用 planb_v14（需准备 CASIA Plan B 样本库并设置 HANDWRITING_PLANB=1）
+# PowerShell: $env:HANDWRITING_PLANB = "1"
+# Bash:       export HANDWRITING_PLANB=1
+python -m src.cli render \
+  --paper path/to/your_doc.md \
+  --style planb_v14 \
+  --seed 42 \
+  --ink-style blue-black \
+  --renderer blender \
+  --device auto \
+  --samples 32 \
+  --photo-height 4096 \
+  --output-dir output/rendered_cycles
+```
+
+快速预览单页：
 
 ```bash
 python -m src.cli render \
   --paper path/to/your_doc.md \
   --style course_essay \
   --ruled \
-  --ink-style blue-black \
-  --renderer blender \
-  --samples 32 \
-  --photo-height 4096 \
-  --output-dir output/rendered_blender
+  --renderer opencv \
+  --pages 1 \
+  --output-dir output/preview
 ```
 
-只渲染指定页用于快速预览：
+### 3. 运行测试
 
 ```bash
-python -m src.cli render --paper path/to/your_doc.md --style course_essay --ruled --renderer blender --pages 1 --samples 8 --photo-height 1600 --output-dir output/preview
+python -X utf8 -m unittest discover -s tests -v
 ```
+> 依赖本地私有文稿、实拍信纸或完整个人字库的集成测试在洁净克隆环境下会自动跳过，其余核心单元测试可直接通过。
 
-### 3. 运行单元测试
-
-```bash
-python -m unittest discover -s tests -v
-```
-> 涉及真实个人样本或指定实拍信纸的集成测试会在缺失本地素材时自动跳过。
+---
 
 ## 常用 CLI 命令
 
-运行 `python -m src.cli <command> --help` 查看完整参数：
+运行 `python -m src.cli <command> --help` 查看完整选项：
 
-- `inventory`：统计文稿中的汉字、数学符号和 SDT 参考字清单，输出 `data/inventory.json`
+- `inventory`：统计文稿中的汉字、数学符号与参考字清单
 - `capture`：启动局域网手写采集 Web 服务
-- `qa-contact-sheet`：对生成的汉字笔画生成质检拼图与问题字列表
-- `render`：执行 Stage 1–5 完整渲染，输出透明墨迹 PNG、白底预览、实拍 JPG、`overview.jpg` 与 `report.json`
-- `adb-install` / `adb-sync` / `adb-reverse`：配合安卓平板采集端进行安装、双向样本合并与端口转发
+- `qa-contact-sheet`：生成汉字笔画质检拼图与异常字列表
+- `render`：执行 Stage 1–5 完整渲染（支持 `legacy` / `course_essay` / `planb_v14` 预设与 `opencv` / `blender` 后端）
+- `adb-install` / `adb-sync` / `adb-reverse`：Android 采集端安装、双向合并同步与端口转发
+
+---
+
+## 隐私与许可说明
+
+- 本仓库仅开源程序代码、工具脚本与去敏展示预览图，不包含任何个人手写样本数据、原始课程论文或第三方数据集（CASIA-OLHWDB 等需由用户自行按官方协议获取）。
+- 本项目基于 [MIT License](LICENSE) 开源。

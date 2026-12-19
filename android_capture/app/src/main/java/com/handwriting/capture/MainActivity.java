@@ -47,14 +47,21 @@ public final class MainActivity extends Activity {
     private static final int CAMERA = 10, PICK = 11;
     private static final int WHITE = 0xffffffff, DARK = 0xff173640, TEAL = 0xff006c61,
             TINT = 0xffd8eee8, MUTED = 0xff526c72, LINE = 0xffd6e2e1;
-    private static final String[] TABS = {"数学符号与标点", "SDT 参考字", "汉字补录", "空白纸拍照"};
+    private static final String[] TABS = {"数学符号与标点", "SDT 参考字", "汉字补录", "空白纸拍照", "表格"};
+    private static final String TABLE_REFERENCE =
+            "参考内容（Hilbert计算结果）\n"
+            + "阶数(n)  |  条件数 κ2(Hn)  |  相对残差(加扰动)  |  相对误差(加扰动)  |  理论上界  |  相对误差(无扰动)\n"
+            + "5   |  4.77×10^5   |  7.13×10^-9  |  2.41×10^-3  |  3.40×10^-3  |  3.53×10^-12\n"
+            + "8   |  1.53×10^10  |  6.82×10^-9  |  6.41×10^1   |  1.04×10^2   |  5.62×10^-8\n"
+            + "10  |  1.60×10^13  |  6.71×10^-9  |  6.19×10^4   |  1.08×10^5   |  6.49×10^-5\n"
+            + "12  |  1.64×10^16  |  5.90×10^-9  |  6.08×10^7   |  9.68×10^7   |  2.00×10^-1";
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final LruCache<File, Bitmap> previews = new LruCache<>(12);
     private final Map<String, StylusCanvasView.Draft> drafts = new HashMap<>();
     private final String[] selected = {"", "", ""};
     private CaptureStore store;
     private int tab;
-    private boolean penOnly, ghost, incomplete, wide, busy;
+    private boolean penOnly, ghost, incomplete, wide, busy, showTableRef = true;
     private LinearLayout root;
     private StylusCanvasView canvas;
     private List<String> visible;
@@ -175,6 +182,7 @@ public final class MainActivity extends Activity {
         add(root, bar, MATCH_PARENT, 50, 0);
         bar.post(() -> bar.scrollTo(Math.max(0, tabs.getChildAt(tab).getRight() - bar.getWidth()), 0));
         if (tab == PHOTOS) photos();
+        else if (tab == TABLES) tables();
         else writing();
         setContentView(root);
         root.requestApplyInsets();
@@ -491,5 +499,119 @@ public final class MainActivity extends Activity {
         grid.setOnItemClickListener((parent, v, i, id) ->
                 confirm("删除这张空白纸照片？", () -> Files.delete(files[i].toPath())));
         add(root, grid, MATCH_PARENT, 0, 1);
+    }
+
+    private void tables() {
+        StylusCanvasView.Draft tableDraft = drafts.computeIfAbsent("table_draft", k -> new StylusCanvasView.Draft());
+        canvas = new StylusCanvasView(this);
+        surface(canvas, WHITE, LINE);
+        canvas.bindTable(tableDraft, penOnly);
+
+        org.json.JSONArray saved = store.tableCaptures();
+        LinearLayout topBar = box(false);
+        add(topBar, label("手写表格 · 已保存 " + saved.length() + " 份", 15, TEAL), WRAP_CONTENT, 42, 0);
+        add(topBar, toggle("pen", "仅手写笔", "笔+触控", penOnly), WRAP_CONTENT, 42, 0);
+        add(topBar, button(showTableRef ? "隐藏参考" : "显示参考", showTableRef, () -> {
+            showTableRef = !showTableRef;
+            render();
+        }), WRAP_CONTENT, 42, 0);
+        add(topBar, button("撤销", false, canvas::undo), WRAP_CONTENT, 42, 0);
+        add(topBar, button("清空", false, () -> {
+            if (tableDraft.paths.isEmpty()) return;
+            new AlertDialog.Builder(this).setTitle("清空当前手写表格？")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("清空", (d, w) -> canvas.clear()).show();
+        }), WRAP_CONTENT, 42, 0);
+        add(topBar, button("保存表格", true, this::saveTable), WRAP_CONTENT, 42, 0);
+        add(root, strip(topBar), MATCH_PARENT, 48, 0);
+
+        if (showTableRef) {
+            TextView ref = new TextView(this);
+            ref.setText(TABLE_REFERENCE);
+            ref.setTextSize(12);
+            ref.setTextColor(DARK);
+            ref.setPadding(dp(10), dp(6), dp(10), dp(6));
+            surface(ref, TINT, LINE);
+            add(root, ref, MATCH_PARENT, WRAP_CONTENT, 0);
+        }
+
+        add(root, canvas, MATCH_PARENT, 0, 1);
+
+        if (saved.length() > 0) {
+            LinearLayout row = box(false);
+            add(row, label("已保存表格 · 点按删除", 13, MUTED), WRAP_CONTENT, 40, 0);
+            for (int i = saved.length() - 1; i >= 0; i--) {
+                try {
+                    JSONObject item = saved.getJSONObject(i);
+                    String capId = item.getString("id");
+                    String name = item.optString("name", "表格");
+                    int strokeCount = item.getJSONArray("strokes").length();
+                    LinearLayout card = box(true);
+                    surface(card, WHITE, LINE);
+                    ImageView thumb = new ImageView(this);
+                    thumb.setImageBitmap(tablePreview(item));
+                    add(card, thumb, 140, 78, 0);
+                    add(card, label(name + " (" + strokeCount + "笔)", 11, DARK), 140, 22, 0);
+                    card.setOnClickListener(v -> confirm("删除表格样本「" + name + "」？",
+                            () -> store.deleteTable(capId)));
+                    add(row, card, WRAP_CONTENT, WRAP_CONTENT, 0);
+                } catch (JSONException e) {
+                    add(row, label("表格格式异常", 12, MUTED), WRAP_CONTENT, 40, 0);
+                }
+            }
+            add(root, strip(row), MATCH_PARENT, WRAP_CONTENT, 0);
+        }
+    }
+
+    private void saveTable() {
+        StylusCanvasView.Draft tableDraft = drafts.get("table_draft");
+        if (tableDraft == null || tableDraft.paths.isEmpty()) {
+            toast("请先手写表格");
+            return;
+        }
+        EditText input = new EditText(this);
+        input.setSingleLine();
+        input.setText("Hilbert计算结果");
+        input.selectAll();
+        new AlertDialog.Builder(this).setTitle("保存手写表格").setView(input)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存", (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    float sl = canvas.sheetLeft(), st = canvas.sheetTop(),
+                            sw = canvas.sheetWidth(), sh = canvas.sheetHeight();
+                    runJob(() -> store.saveTable(name, tableDraft.paths, sl, st, sw, sh), () -> {
+                        drafts.remove("table_draft");
+                        toast("表格已保存");
+                        render();
+                    });
+                }).show();
+    }
+
+    private Bitmap tablePreview(JSONObject item) throws JSONException {
+        int bw = 280, bh = 156;
+        Bitmap bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bitmap);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0x44c43c35);
+        p.setStrokeWidth(1f);
+        for (int ry : CaptureCodec.TABLE_RULE_LINES_Y) {
+            float y = bh * (float) ry / CaptureCodec.TABLE_HEIGHT;
+            c.drawLine(4, y, bw - 4, y, p);
+        }
+        p.setColor(DARK);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        for (List<CaptureCodec.Point> stroke : CaptureCodec.paths(item)) {
+            float x = -1, y = -1;
+            for (CaptureCodec.Point pt : stroke) {
+                float u = bw * (float) pt.x / CaptureCodec.TABLE_WIDTH;
+                float v = bh * (float) pt.y / CaptureCodec.TABLE_HEIGHT;
+                p.setStrokeWidth(1.0f + 1.5f * (float) pt.pressure);
+                if (x >= 0) c.drawLine(x, y, u, v, p);
+                else c.drawPoint(u, v, p);
+                x = u;
+                y = v;
+            }
+        }
+        return bitmap;
     }
 }

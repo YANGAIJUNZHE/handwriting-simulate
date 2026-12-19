@@ -44,6 +44,36 @@ def _adb(args):
         adb_bridge.reverse(args.port, args.serial)
 
 
+def _export_prose_runs(args):
+    from .stage1_layout.extractor import extract_layout
+    from .stage1_layout.prose_runs import export_document_prose_runs
+    from .stage3_perturb import perturb_layout
+    from .stage5_compose import find_stationery
+
+    style = resolve_style(args.style)
+    match = None if args.no_stationery_fit else find_stationery(args.paper_photos)
+    _, geometry = match or (None, None)
+    layout = PageLayout(ruled_paper=args.ruled)
+    doc = extract_layout(
+        paper_path=args.paper,
+        include_appendix=args.include_appendix,
+        layout=layout,
+        stationery=geometry,
+        style=style,
+        seed=args.seed,
+    )
+    perturbed = perturb_layout(doc, seed=args.seed, style=style)
+    manifest = export_document_prose_runs(perturbed, min_len=args.min_len, max_len=args.max_len)
+    manifest["paper"] = str(args.paper)
+    manifest["seed"] = args.seed
+    write_json(args.output, manifest, pretty=True)
+    print(
+        f"Exported {manifest['run_count']} prose runs "
+        f"({manifest['unique_text_count']} unique phrases across {manifest['page_count']} pages) "
+        f"to {args.output}"
+    )
+
+
 def _qa(args):
     from .stage4_ink import resolve_font
     from .stage4_ink.qa import contact_sheet
@@ -236,8 +266,8 @@ def main(argv=None):
     render = commands.add_parser("render", help="Render ink layers, white previews and camera photos")
     render.add_argument("--paper", type=Path, default=PAPER_MD,
                         help="Markdown source paper (default: original manuscript)")
-    render.add_argument("--style", choices=("legacy", "course_essay"), default="legacy",
-                        help="Handwriting & layout preset ('legacy' or 'course_essay')")
+    render.add_argument("--style", choices=("legacy", "course_essay", "planb_v14"), default="legacy",
+                        help="Handwriting & layout preset (planb_v14 requires HANDWRITING_PLANB=1)")
     render.add_argument("--seed", type=int, default=42)
     render.add_argument("--ruled", action="store_true", help="Align baselines and rule synthetic paper")
     render.add_argument("--include-appendix", action="store_true")
@@ -259,13 +289,29 @@ def main(argv=None):
                         help="auto tries OptiX, CUDA then CPU")
     cycles.add_argument("--samples", type=int, default=32, help="Cycles samples per pixel (default: 32)")
     cycles.add_argument("--photo-height", type=int, default=4096, help="Photo height in pixels (default: 4096)")
-    cycles.add_argument("--save-blend", action="store_true", help="Pack the first selected page as an editable scene")
+    cycles.add_argument("--save-blend", action="store_true", help="Pack each selected page as an editable scene")
     render.set_defaults(run=_render)
     qa = commands.add_parser("qa-contact-sheet", help="Check generated Hanzi and populate capture Tab 3")
     qa.add_argument("--strokes-json", type=Path, default=USER_SAMPLES_DIR / "hanzi_strokes.json")
     qa.add_argument("--output", type=Path, default=OUTPUT_DIR / "qa_contact_sheet.png")
     qa.add_argument("--flagged-out", type=Path, default=QA_FLAGGED_PATH)
     qa.set_defaults(run=_qa)
+    prose = commands.add_parser(
+        "export-prose-runs",
+        help="Export contiguous Chinese prose runs as a DiffInk Colab manifest JSON",
+    )
+    prose.add_argument("--paper", type=Path, default=COURSE_ESSAY_MD,
+                       help="Markdown source paper (default: course essay)")
+    prose.add_argument("--style", choices=("legacy", "course_essay", "planb_v14"), default="course_essay")
+    prose.add_argument("--seed", type=int, default=42)
+    prose.add_argument("--ruled", action="store_true", default=True)
+    prose.add_argument("--include-appendix", action="store_true")
+    prose.add_argument("--paper-photos", type=Path, default=PAPER_PHOTOS_DIR)
+    prose.add_argument("--no-stationery-fit", action="store_true")
+    prose.add_argument("--min-len", type=int, default=2)
+    prose.add_argument("--max-len", type=int, default=24)
+    prose.add_argument("--output", type=Path, default=Path("data/diffink_prose_manifest.json"))
+    prose.set_defaults(run=_export_prose_runs)
     args = parser.parse_args(argv)
     try:
         args.run(args)

@@ -146,7 +146,54 @@ def desk(path):
     tree.links.new(relief.outputs["Normal"], shader.inputs["Normal"])
 
 
-def sheet(scene, name, mat, height, rng=None):
+def curl(u, v, k, phase, lift):
+    """Continuous A4 paper surface. Return height in millimetres."""
+
+    # Corner order: bottom-left, bottom-right, top-left, top-right.
+    heights = (
+        (.3, lift, 1.1, .6),
+        (1.7, .4, lift, .5),
+        (.8, 1.5, .3, lift),
+    )[k]
+
+    corners = ((0, 0), (1, 0), (0, 1), (1, 1))
+
+    z = sum(
+        a * exp(-((u - x) * 6) ** 2 - ((v - y) * 9) ** 2)
+        for a, (x, y) in zip(heights, corners)
+    )
+
+    # Different relaxed turning edges.
+    t = (u, 1 - u, v)[k]
+    z += (
+        (1.2, 1.8, 1.45)[k]
+        * t ** 9
+        * (.8 + .2 * cos(10 * (u + v) + phase))
+    )
+
+    # Broad, low-frequency paper undulation.
+    z += .16 * (1 + sin(10 * u + phase + 3 * v)) * (
+        1 + .65 * cos(13 * v)
+    )
+
+    # A shallow compression surrounded by a relaxed raised region.
+    x, y = ((.83, .19), (.17, .78), (.76, .83))[k]
+
+    z += .65 * exp(
+        -((u - x) / .18) ** 2
+        - ((v - y) / .13) ** 2
+    )
+
+    z -= .42 * exp(
+        -((u - x + .35 * (v - y)) / .036) ** 2
+        - ((v - y) / .065) ** 2
+    )
+
+    # Keep the bottom of the solidified stock above the backing.
+    return max(.015, z)
+
+
+def sheet(scene, name, mat, height, rng=None, rig=0):
     """One continuous surface. Keep UVs fixed in the undeformed sheet."""
     cols, rows = (112, 156) if rng else (1, 1)
     vertices, faces, uv = [], [], []
@@ -159,13 +206,7 @@ def sheet(scene, name, mat, height, rng=None):
             u = i / cols
             z = height
             if rng:
-                # Low, broad undulations, a relaxed fore-edge and two lifted
-                # corners. Sum of non-negative terms keeps the stack clear.
-                z += .16*(1 + sin(11*u + 3*v + phase))*(1 + .65*cos(14*v))
-                z += (.67 + .47*sin(12*v + phase))*u**12 + .45*(1-u)**15
-                z += (.45 + .35*sin(16*u + phase)) * (1-v)**18
-                z += lift * exp(-((1-u)*5.5 + v*8)**2)
-                z += 1.65 * exp(-(u*9 + (1-v)*14)**2)
+                z += curl(u, v, rig, phase, lift)
             vertices.append(((u-.5)*.210, (v-.5)*.297, z*.001))
             uv.append((u, v))
             if i < cols and j < rows:
@@ -189,24 +230,44 @@ def sheet(scene, name, mat, height, rng=None):
     return obj, [vertices[-cols-1], vertices[-1], vertices[cols], vertices[0]]
 
 
-def light(scene, rng):
-    scene.world = bpy.data.worlds.new("Cool ambient fill")
+def light(scene, k):
+    scene.world = bpy.data.worlds.new("Diffuse fill")
     scene.world.use_nodes = True
+
     sky = scene.world.node_tree.nodes["Background"]
-    sky.inputs["Color"].default_value = (.8, .895, 1, 1)
-    sky.inputs["Strength"].default_value = .34
-    data = bpy.data.lights.new("Diffuse window", type="AREA")
-    data.shape = "RECTANGLE"
-    data.size, data.size_y = .29, .39
-    data.energy = 7.1
-    data.color = (1, .904, .784)
-    key = bpy.data.objects.new("Warm left softbox", data)
-    scene.collection.objects.link(key)
-    key.location = (-.45, rng.uniform(.30, .33), .66)
-    key.rotation_euler = (-key.location).to_track_quat("-Z", "Y").to_euler()
+    sky.inputs["Color"].default_value = (.85, .91, 1, 1)
+    sky.inputs["Strength"].default_value = .32
+
+    x, y, size, rgb = (
+        (-.45, .31, .38, (1, .91, .80)),
+        (.48, .26, .25, (1, .87, .72)),
+        (-.26, -.48, .48, (.94, .97, 1)),
+    )[k]
+
+    bounce_color = (.84, .91, 1) if k != 2 else (1, .89, .75)
+
+    lamps = (
+        ("Key", (x, y, .66), size, 6.35, rgb),
+        ("Bounce", (-x, -y, .55), .52, .82, bounce_color),
+    )
+
+    for name, loc, width, power, tint in lamps:
+        data = bpy.data.lights.new(name, type="AREA")
+        data.shape = "RECTANGLE"
+        data.size = width
+        data.size_y = width * 1.18
+        data.energy = power
+        data.color = tint
+
+        obj = bpy.data.objects.new(name, data)
+        scene.collection.objects.link(obj)
+        obj.location = loc
+        obj.rotation_euler = (
+            -obj.location
+        ).to_track_quat("-Z", "Y").to_euler()
 
 
-def camera(scene, corners, rng):
+def camera(scene, corners, rng, k, points):
     lens = bpy.data.cameras.new("Manuscript camera")
     lens.sensor_fit = "VERTICAL"
     lens.sensor_height = 36
@@ -215,28 +276,80 @@ def camera(scene, corners, rng):
     cam = bpy.data.objects.new("Handheld overhead", lens)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    roll = rng.choice((-1, 1)) * rng.uniform(.55, 1.55)
-    cam.rotation_euler = Euler(tuple(map(radians, (rng.uniform(1.8, 3.1),
-                                                   rng.uniform(-1.25, .8), roll))))
-    distance = .34
-    cam.location = cam.rotation_euler.to_matrix() @ Vector((0, 0, distance))
+    rx, ry, rz, distance, fstop = (
+        (2.5, -1.3, .34, .341, 14),
+        (-1.7, 1.45, -.24, .354, 16),
+        (1.2, 2.55, .42, .332, 15),
+    )[k]
+
+    cam.rotation_euler = Euler(tuple(
+        radians(a + rng.uniform(-.12, .12))
+        for a in (rx, ry, rz)
+    ))
+
+    cam.location = (
+        cam.rotation_euler.to_matrix()
+        @ Vector((0, 0, distance))
+    )
     lens.dof.use_dof = True
     lens.dof.focus_distance = distance - .0006
-    lens.dof.aperture_fstop = 13
+    lens.dof.aperture_fstop = fstop
     bpy.context.view_layer.update()
 
-    def project():
-        return [world_to_camera_view(scene, cam, Vector(p)) for p in corners]
+    def project(pts):
+        return [
+            world_to_camera_view(scene, cam, p)
+            for p in pts
+        ]
 
-    # Fit to actual bent corners. Blender's shift is in sensor-height units.
-    x, y, _ = zip(*project())
-    lens.lens *= .95 / max(max(x)-min(x), max(y)-min(y))
-    w, h = scene.render.resolution_x, scene.render.resolution_y
-    x, y, _ = zip(*project())
-    lens.shift_x = ((min(x)+max(x)-1)/2 + rng.uniform(-.005, .005)) * w/h
-    lens.shift_y = (min(y)+max(y)-1)/2 + rng.uniform(-.004, .004)
-    return dict(corners=[[round(p.x*w, 2), round((1-p.y)*h, 2)] for p in project()],
-                size_px=[w, h], lens_mm=round(lens.lens, 3))
+    w = scene.render.resolution_x
+    h = scene.render.resolution_y
+
+    # Fit all evaluated vertices, including the solidified edges.
+    x, y, z = zip(*project(points))
+
+    lens.lens *= .953 / max(
+        max(x) - min(x), max(y) - min(y)
+    )
+
+    bpy.context.view_layer.update()
+
+    x, y, z = zip(*project(points))
+
+    lens.shift_x = (
+        (min(x) + max(x) - 1) / 2
+        + rng.uniform(-.003, .003)
+    ) * w / h
+
+    lens.shift_y = (
+        (min(y) + max(y) - 1) / 2
+        + rng.uniform(-.003, .003)
+    )
+
+    bpy.context.view_layer.update()
+
+    x, y, z = zip(*project(points))
+
+    margin = min(
+        min(x), min(y), 1 - max(x), 1 - max(y)
+    )
+
+    if min(z) <= lens.clip_start or margin < .016:
+        raise ValueError(
+            f"Unsafe manuscript framing, margin={margin:.5f}"
+        )
+
+    return dict(
+        corners=[
+            [round(p.x * w, 2), round((1 - p.y) * h, 2)]
+            for p in project(corners)
+        ],
+        size_px=[w, h],
+        lens_mm=round(lens.lens, 3),
+        rig=k,
+        frame_margin=margin,
+        fstop=fstop,
+    )
 
 
 def render_page(job, page, folder, pack):
@@ -257,9 +370,40 @@ def render_page(job, page, folder, pack):
         obj.location = (x, y, 0)
         obj.rotation_euler.z = radians(angle)
     mat = manuscript_material(job, page)
-    _, corners = sheet(scene, f"Manuscript {number}", mat, .34, rng)
-    light(scene, rng)
-    details = camera(scene, corners, rng)
+    k = (number - 1) % 3
+
+    obj, local = sheet(
+        scene, f"Manuscript {number}", mat, .34, rng, k
+    )
+
+    x, y, angle = (
+        (-1.3, 1.1, -.82),
+        (1.5, -1.2, .83),
+        (.4, 1.7, -.14),
+    )[k]
+
+    obj.location = (x * .001, y * .001, 0)
+    obj.rotation_euler.z = radians(angle)
+
+    light(scene, k)
+    bpy.context.view_layer.update()
+
+    matrix = obj.matrix_world.copy()
+    deps = bpy.context.evaluated_depsgraph_get()
+    surface = obj.evaluated_get(deps)
+
+    points = [
+        matrix @ vertex.co
+        for vertex in surface.data.vertices
+    ]
+
+    details = camera(
+        scene,
+        [matrix @ Vector(point) for point in local],
+        rng, k, points,
+    )
+
+    details["pose_mm_deg"] = [x, y, angle]
     scene.render.filepath = str(folder / f"{number}.png")
     bpy.ops.render.render(write_still=True)
     if pack:
@@ -271,16 +415,16 @@ def render_page(job, page, folder, pack):
                 space.shading.color_type = "MATERIAL"
         scene.render.filepath = f"//cycles_page_{number:02d}.png"
         bpy.ops.file.pack_all()
-        bpy.ops.wm.save_as_mainfile(filepath=str(folder / "scene.blend"), compress=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder / f"{number}.blend"), compress=True)
     details["render_seconds"] = round(perf_counter()-start, 3)
     return device, details
 
 
 def main(path):
     job = json.loads(path.read_text(encoding="utf-8"))
-    result = dict(version=bpy.app.version_string, pages={})
+    result = dict(version=bpy.app.version_string, pages={}, multi_blend=True)
     for index, page in enumerate(job["pages"]):
-        device, info = render_page(job, page, path.parent, job["save_blend"] and index == 0)
+        device, info = render_page(job, page, path.parent, job["save_blend"])
         result["device"] = device
         result["pages"][page["number"]] = info
     (path.parent / "result.json").write_text(json.dumps(result), encoding="utf-8")

@@ -1,6 +1,6 @@
 """Writing style presets separating paper physics from human layout & handwriting rhythm."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -67,8 +67,15 @@ class WritingStyle:
     math_variable_run_slope: bool = False
     center_table_caption: bool = False
     table_no_rules: bool = False
+    table_handwritten_scale: float = 1.0
+    table_natural_wander: bool = False
+    table_tuned_math: bool = False
+    neat_title_hanzi: bool = False
     light_comma_flick: bool = False
     allow_internal_rule_crossing: bool = False
+    continuous_prose: bool = False
+    line_end_squeeze: bool = False
+    organic_layout: bool = False
 
 
 LEGACY_STYLE = WritingStyle(name="legacy")
@@ -84,6 +91,7 @@ COURSE_ESSAY_STYLE = WritingStyle(
     table_no_rules=True,
     light_comma_flick=True,
     allow_internal_rule_crossing=True,
+    continuous_prose=True,
     figure_offset_em=(0.55, 1.35),
     bold_weight_scale=1.04,
     semantic_reflow=True,
@@ -130,6 +138,22 @@ COURSE_ESSAY_STYLE = WritingStyle(
 )
 
 STYLES = {
+    "planb_v14": replace(
+        COURSE_ESSAY_STYLE,
+        name="planb_v14",
+        line_end_squeeze=True,
+        right_margin_overflow_em=0.0,
+        organic_layout=True,
+        line_start_sigma_px=13.0,
+        prose_size_sigma=.055,
+        prose_spacing_sigma_em=.084,
+        prose_tempo_gain_em=.062,
+        prose_wave_range_px=(2.4, 4.6),
+        table_handwritten_scale=1.26,
+        table_natural_wander=True,
+        table_tuned_math=True,
+        neat_title_hanzi=True,
+    ),
     "legacy": LEGACY_STYLE,
     "course_essay": COURSE_ESSAY_STYLE,
 }

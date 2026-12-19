@@ -36,3 +36,14 @@ th [data-eq] { display: inline-block; }
   line-height: calc(var(--leading) * .84);
 }
 .stationery th [data-eq] { display: block; }
+.stationery.single-row-header td:first-child,
+.stationery.single-row-header th:first-child {
+  width: auto;
+  padding-inline: 10px;
+}
+.stationery.single-row-header th {
+  white-space: nowrap;
+  height: calc(var(--leading) - 12px);
+  padding-inline: 14px;
+}
+.stationery.single-row-header th [data-eq] { display: inline-block; }

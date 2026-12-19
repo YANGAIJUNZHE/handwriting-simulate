@@ -27,7 +27,8 @@ MATH = "math_symbols.json"
 OVERRIDES = "hanzi_override.json"
 MANIFEST = "sdt_refs/manifest.json"
 GENERATED = "hanzi_strokes.json"
-SAMPLE_FILES = (MATH, OVERRIDES, MANIFEST, GENERATED)
+TABLES = "table_samples.json"
+SAMPLE_FILES = (MATH, OVERRIDES, MANIFEST, GENERATED, TABLES)
 
 
 def _adb(*args, timeout=300):
@@ -180,6 +181,48 @@ def _invalid_number(token):
     raise ValueError(f"non-finite JSON number: {token}")
 
 
+def _table_doc(doc):
+    if not isinstance(doc, dict):
+        raise ValueError("expected table_samples object")
+    cw, ch = doc.get("canvas_width"), doc.get("canvas_height")
+    if not (_number(cw) and _number(ch) and 100 <= cw <= 10000 and 100 <= ch <= 10000):
+        raise ValueError("invalid table canvas dimensions")
+    rules = doc.get("rule_lines_y")
+    if not isinstance(rules, list) or not all(_number(y) and 0 <= y <= ch for y in rules):
+        raise ValueError("invalid table rule_lines_y")
+    captures = doc.get("captures")
+    if not isinstance(captures, list):
+        raise ValueError("expected table captures list")
+    seen = set()
+    for item in captures:
+        if not isinstance(item, dict):
+            raise ValueError("expected table capture object")
+        cid = item.get("id")
+        if not isinstance(cid, str) or not re.fullmatch("[0-9a-f]{32}", cid) or cid in seen:
+            raise ValueError(f"invalid or duplicate table capture id: {cid!r}")
+        seen.add(cid)
+        ts = item.get("timestamp")
+        if not isinstance(ts, str):
+            raise ValueError("missing table capture timestamp")
+        parsed = datetime.fromisoformat(ts)
+        if parsed.tzinfo is None:
+            raise ValueError("table capture timestamp must include timezone")
+        strokes = item.get("strokes")
+        if not isinstance(strokes, list) or not 1 <= len(strokes) <= 2048:
+            raise ValueError("expected 1..2048 table strokes")
+        n = 0
+        for line in strokes:
+            if not isinstance(line, list) or not line:
+                raise ValueError("empty or invalid table stroke")
+            n += len(line)
+            if n > 200_000:
+                raise ValueError("too many table points")
+            for p in line:
+                if not (isinstance(p, list) and len(p) == 4 and all(_number(v) for v in p)
+                        and 0 <= p[0] <= cw and 0 <= p[1] <= ch and 0 <= p[2] <= 1 and p[3] >= 0):
+                    raise ValueError("invalid table stroke point")
+
+
 def _load_samples(folder, targets, *, incoming=False):
     symbols, refs = targets
     result, ids, images = {}, set(), set()
@@ -191,6 +234,10 @@ def _load_samples(folder, targets, *, incoming=False):
         try:
             doc = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique,
                              parse_constant=_invalid_number)
+            if name == TABLES:
+                _table_doc(doc)
+                result[name] = doc
+                continue
             if not isinstance(doc, dict):
                 raise ValueError("expected an object keyed by glyph")
             for ch, entry in doc.items():
@@ -323,7 +370,9 @@ def install(apk=DEFAULT_APK, serial=None, no_launch=False, *, data_dir=None):
     targets = _targets(data)
     desktop = _load_samples(folder, targets)
     samples = [p for p in folder.rglob("*") if p.is_file() and not p.is_symlink()
-               and not p.name.endswith(".tmp")]
+               and not p.name.endswith(".tmp")
+               and (p.relative_to(folder).as_posix() in SAMPLE_FILES
+                    or p.relative_to(folder).as_posix().startswith("sdt_refs/"))]
     _adb("-s", serial, "install", "-r", str(apk))
     _prepare_capture_dirs(serial)
     _push(serial, data / "inventory.json", "inventory.json")
@@ -358,7 +407,7 @@ def install(apk=DEFAULT_APK, serial=None, no_launch=False, *, data_dir=None):
                 print(f"Kept tablet copy: {name}")
                 continue
             relative = path.relative_to(folder).as_posix()
-            if relative in (MATH, OVERRIDES, MANIFEST) and merged[relative] != desktop[relative]:
+            if relative in (MATH, OVERRIDES, MANIFEST, TABLES) and merged[relative] != desktop[relative]:
                 path = Path(temp) / "merged" / relative
                 write_json(path, merged[relative])
             elif group == "references" and relative != MANIFEST and images is not None and relative not in images:
@@ -399,6 +448,22 @@ def _merge(local, tablet):
     for ch, rows in tablet[GENERATED].items():
         if ch not in local[GENERATED]:
             merged[GENERATED][ch] = rows
+    # Union table captures by stable id.
+    local_tbl, tablet_tbl = local.get(TABLES) or {}, tablet.get(TABLES) or {}
+    if tablet_tbl:
+        if not local_tbl:
+            merged[TABLES] = tablet_tbl
+        else:
+            out_caps = list(local_tbl.get("captures", ()))
+            by_id = {c["id"]: c for c in out_caps}
+            for item in tablet_tbl.get("captures", ()):
+                prev = by_id.get(item["id"])
+                if prev is None:
+                    out_caps.append(item)
+                    by_id[item["id"]] = item
+                elif prev != item:
+                    raise ValueError(f"Conflicting table capture id: {item['id']}")
+            merged[TABLES] = {**local_tbl, "captures": out_caps}
     return merged, images
 
 

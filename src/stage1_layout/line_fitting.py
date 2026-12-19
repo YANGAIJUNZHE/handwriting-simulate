@@ -328,7 +328,7 @@ def solve_weighted_compression(capacities, weights, deficit):
     return out
 
 
-def line_elastic_budget(line_units, unit_gaps, gap_floors, indent, extra_left, em, unit, *, is_first_para_line=False):
+def line_elastic_budget(line_units, unit_gaps, gap_floors, indent, extra_left, em, unit, *, is_first_para_line=False, lock_start=False):
     """Compute reclaimable capacity breakdown for a candidate line without mutating objects."""
     # Bucket 0: inter-unit gaps above safe floor
     inter_gap_cap = sum(max(0.0, g - f) for g, f in zip(unit_gaps, gap_floors))
@@ -348,6 +348,9 @@ def line_elastic_budget(line_units, unit_gaps, gap_floors, indent, extra_left, e
         indent_cap = max(0.0, indent - 0.95 * em) + max(0.0, extra_left - 6.0 * unit) + 10.0 * unit
     else:
         indent_cap = max(0.0, extra_left - 6.0 * unit) + 10.0 * unit
+    if lock_start:
+        indent_cap = 0.0
+
     # Bucket 3: gentle prose glyph horizontal narrowing (down to 0.945x; height untouched)
     prose_w = sum(u["w"] for u in line_units if u["kind"] == "glyph" and u["gkind"] in ("hanzi", "latin", "digit"))
     hanzi_width_cap = 0.055 * prose_w

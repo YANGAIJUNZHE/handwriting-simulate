@@ -25,7 +25,15 @@ from ..stage1_layout.math_layout import (
     tighten_inline_fraction_vertical,
 )
 from ..writing_style import LEGACY_STYLE, resolve_style
-from .writing_rhythm import RhythmState, new_latin_run, sample_hanzi_step, sample_latin_glyph
+# CASIA_PLANB_PERTURBER
+from .learned_rhythm import create_sampler
+from .writing_rhythm import (
+    RhythmState,
+    new_latin_run,
+    sample_hanzi_step,
+    sample_latin_glyph,
+    wrist_curve,
+)
 
 SCRIPTS = {"superscript", "subscript"}
 TIGHT_PAIRS = {"Ax", "dx", "dt", "Hn", "κ2", "f(", "(x", "x)"}
@@ -288,7 +296,8 @@ def _advance_prose(line, parts, bounds, unit):
         _advance_run(run, left, right, unit)
 
 
-def _advance_mixed_line(line, parts, bounds, unit, *, rich=False, line_comp=0.0):
+def _advance_mixed_line(line, parts, bounds, unit, *, rich=False, line_comp=0.0, right_reserve=0.0,
+                        squeeze=False):
     """Advance prose glyphs AND inline equations together so no artificial gaps appear."""
     # Group line items in reading order: each prose glyph is a unit, each equation is a rigid unit.
     eq_parts = defaultdict(list)
@@ -309,6 +318,16 @@ def _advance_mixed_line(line, parts, bounds, unit, *, rich=False, line_comp=0.0)
             x0 = min(o["x"] for o in vis)
             x1 = max(o["x"] + o["w"] for o in vis)
             em = median([o["font_size_px"] for o in vis if "font_size_px" in o] or [50.0 * unit])
+            # Script placement and cluster jitter can expand the original fitted box.
+            # Constrain the entire equation, including its bars and accents, together.
+            eq = next((o for o in members if "tex" in o), None)
+            if squeeze and eq and "end_scale" in eq and x1 - x0 > eq["original"]["w"]:
+                ratio = eq["original"]["w"] / (x1 - x0)
+                for o in vis:
+                    o["x"] = x0 + (o["x"] - x0) * ratio
+                    o["w"] *= ratio
+                x1 = x0 + eq["original"]["w"]
+                eq.update(x=x0, w=x1 - x0)
             units.append(dict(is_eq=True, members=members, x0=x0, w=x1 - x0, em=em, spacing=0.0))
         else:
             units.append(dict(is_eq=False, glyph=g, members=[g], x0=g["x"], w=g["w"],
@@ -362,6 +381,26 @@ def _advance_mixed_line(line, parts, bounds, unit, *, rich=False, line_comp=0.0)
             gaps.append(max(6.5 * unit, .21 * em))
             floors.append(4.8 * unit)
 
+    if any("return_em" in o for o in line):
+        for i, (a, b) in enumerate(zip(units, units[1:])):
+            if a["is_eq"] != b["is_eq"]:
+                prose_unit = b if a["is_eq"] else a
+                if prose_unit["glyph"]["kind"] == "hanzi":
+                    floors[i] = max(floors[i], 5.8 * unit)
+                    gaps[i] = max(
+                        gaps[i],
+                        .16 * (a["em"] + b["em"]) / 2,
+                    )
+
+    if squeeze and line_comp:
+        # Restore Stage 1's tightened gaps near the edge. The normal advance
+        # still uses the full em and would otherwise space narrow letters out.
+        for i, (a, b) in enumerate(zip(units, units[1:])):
+            if any("end_scale" in o for o in b["members"]):
+                end = max(o["original"]["x"] + o["original"]["w"] for o in a["members"])
+                start = min(o["original"]["x"] for o in b["members"])
+                gaps[i] = max(floors[i], min(gaps[i], start - end))
+
     left, right = bounds[0], bounds[2]
     x = max(left, units[0]["x0"])
     ink = sum(u["w"] for u in units)
@@ -372,12 +411,19 @@ def _advance_mixed_line(line, parts, bounds, unit, *, rich=False, line_comp=0.0)
     x = max(left, min(x, right - ink - min_gaps))
     room = max(0, right - x)
 
-    if ink + slack > room:
-        if ink + min_gaps <= room:
+    # Apply natural ragged-right reserve only from compressible gap slack; never compress glyph widths.
+    eff_room = room
+    if right_reserve > 0.0 and ink + min_gaps < room:
+        compressible = max(0.0, slack - min_gaps)
+        used_reserve = min(right_reserve, 0.48 * compressible)
+        eff_room = max(ink + min_gaps, room - used_reserve)
+
+    if ink + slack > eff_room:
+        if ink + min_gaps <= eff_room:
             if rich:
                 # Water-filling reduction: shift all gaps down evenly (clamped at floors) so
                 # organic tight-loose spacing rhythm is preserved instead of flattened uniformly.
-                target_slack = room - ink
+                target_slack = eff_room - ink
                 lo_s, hi_s = 0.0, max((gp - fl for gp, fl in zip(gaps, floors)), default=0.0)
                 for _ in range(18):
                     mid_s = 0.5 * (lo_s + hi_s)
@@ -387,7 +433,7 @@ def _advance_mixed_line(line, parts, bounds, unit, *, rich=False, line_comp=0.0)
                         hi_s = mid_s
                 gaps = [max(fl, gp - hi_s) for fl, gp in zip(floors, gaps)]
             else:
-                frac = (room - ink - min_gaps) / max(.001, slack - min_gaps)
+                frac = (eff_room - ink - min_gaps) / max(.001, slack - min_gaps)
                 gaps = [fl + (gp - fl) * frac for fl, gp in zip(floors, gaps)]
         else:
             # Compress gaps to floor and gently trim prose glyph widths to stay in bounds.
@@ -417,6 +463,11 @@ def _clear_printed_rules(line, parts, page, index, unit, by_id, *, style=LEGACY_
     _, top, _, bottom = page["stationery_bounds"]
     clearance = 4.5 * unit
 
+    if style.organic_layout:
+        # Account for nib radius at the physical edges, even on shallow rows.
+        top += 3 * unit
+        bottom -= 3 * unit
+
     if prose:
         prose_glyphs = [g for g in line if not g["eq_id"]]
         if prose_glyphs:
@@ -424,9 +475,19 @@ def _clear_printed_rules(line, parts, page, index, unit, by_id, *, style=LEGACY_
             # against a printed bar/rule (e.g. shallow row 0 or row 22), without
             # letting a single low-hook character yank a normal line upward.
             anchor_glyphs = [g for g in prose_glyphs if g["kind"] == "hanzi"] or prose_glyphs
+            # Only relax the lower writing rule. The previous row and the
+            # stationery bottom (especially the last row) stay protected.
+            allow_dip = style.organic_layout and line[0]["block_kind"] in PROSE
+
+            def prose_band(g):
+                lo, hi = _band_over_span(profiles, index, g["x"], g["x"] + g["w"], top, bottom, clearance)
+                if allow_dip:
+                    hi = min(bottom, hi + clearance + 3 * unit)
+                return lo, hi
+
             needed = []
             for g in anchor_glyphs:
-                lo, hi = _band_over_span(profiles, index, g["x"], g["x"] + g["w"], top, bottom, clearance)
+                lo, hi = prose_band(g)
                 needed.append(max(lo - g["y"], min(0.0, hi - (g["y"] + g["h"]))))
             dy_line = median(needed)
             if dy_line:
@@ -434,7 +495,7 @@ def _clear_printed_rules(line, parts, page, index, unit, by_id, *, style=LEGACY_
                     _shift(g, 0.0, dy_line)
             # Clamp any individual character still grazing a red rule.
             for g in prose_glyphs:
-                lo, hi = _band_over_span(profiles, index, g["x"], g["x"] + g["w"], top, bottom, clearance)
+                lo, hi = prose_band(g)
                 rem = max(lo - g["y"], min(0.0, hi - (g["y"] + g["h"])))
                 if rem:
                     _shift(g, 0.0, rem)
@@ -820,11 +881,161 @@ def _table_rules(page, unit):
             rule["y"] = min(rule["y"], min(v for _, v in profile) - 14*unit - rule["h"])
 
 
+def _refresh_equations(objects):
+    for eq in (o for o in objects if "tex" in o):
+        members = [o for o in objects if o is not eq and o.get("eq_id") == eq["eq_id"]]
+        if members:
+            for pos, size in (("x", "w"), ("y", "h")):
+                eq[pos] = min(o[pos] for o in members)
+                eq[size] = max(o[pos] + o[size] for o in members) - eq[pos]
+
+
+def _rest_on_rule(objects, profile, bounds, clearance, unit, *, lettering=False):
+    """Align labels by typical foot height, numbers by the lowest base digit."""
+    vis = [o for o in objects if "tex" not in o]
+    gaps = [_rule_y(profile, _center(o)) - o["y"] - o["h"] for o in vis]
+    drop = (median(gaps) if lettering else min(gaps)) - clearance * unit
+    drop = clamp(drop, bounds[1] + 3 * unit - min(o["y"] for o in vis),
+                 bounds[3] - 3 * unit - max(o["y"] + o["h"] for o in vis))
+    for o, gap in zip(vis, gaps):
+        # Keep long hooks from pulling the neighbouring letters off the rule.
+        _shift(o, 0, min(drop, gap + 3 * unit))
+    _refresh_equations(objects)
+
+
+def _place_table_row(cells, profile, bounds, unit, style, rng):
+    """Treat column guides as aims. Reserve space for the entire unplaced suffix."""
+    left, _, right, _ = bounds
+    gap = min(19 * unit, .25 * (right - left) / (len(cells) + 1))
+    cells.sort(key=lambda pair: pair[0][0]["cell"]["left"])
+    widths = []
+    for i, (line, parts) in enumerate(cells):
+        cell = line[0]["cell"]
+        progress = i / max(1, len(cells) - 1)
+        size = rng.uniform(.96, 1.12) - .08 * progress
+        scale = size * (1.13 if not cell["row"] else style.table_handwritten_scale)
+        angle = rng.choice((-1, 1)) * rng.uniform(1., 2.6)
+        # Re-space scientific notation without disturbing stacked structures.
+        if not any("type" in o for o in parts):
+            last = None
+            offset = 0.
+            for g in sorted(line, key=_center):
+                _shift(g, offset)
+                if last:
+                    space = g["x"] - last["x"] - last["w"]
+                    if "×" in (g["text"], last["text"]):
+                        target = rng.uniform(5, 18) * (1 - .48 * progress) * unit
+                    elif g["ast_role"] in SCRIPTS and last["ast_role"] not in SCRIPTS:
+                        target = rng.uniform(2, 7) * unit
+                    else:
+                        target = max(1.7 * unit, space * (1 - .22 * progress))
+                    _shift(g, target - space)
+                    offset += target - space
+                last = g
+        vis = line + [o for o in parts if "type" in o]
+        x0 = min(o["x"] for o in vis)
+        y0 = min(o["y"] for o in vis)
+        sx = scale * (1 - .10 * progress ** 2)
+        for o in vis:
+            o["x"] = (o["x"] - x0) * sx
+            o["w"] *= sx
+            o["y"] = y0 + (o["y"] - y0) * scale
+            o["h"] *= scale
+            if "baseline_y" in o:
+                o["baseline_y"] = y0 + (o["baseline_y"] - y0) * scale
+                o["font_size_px"] *= scale
+                o["scale"] *= scale
+                o["angle"] += angle
+            _shift(o, 0, _center(o) * tan(radians(angle)) + rng.uniform(-1.6, 1.6) * unit)
+        widths.append(max(o["x"] + o["w"] for o in vis))
+
+    span = right - left
+    fit = min(1., (span - gap * (len(cells) + 1)) / sum(widths))
+    stop = right - fit * sum(widths) - gap * len(cells)
+    start = left + gap
+    for (line, parts), width in zip(cells, widths):
+        cell = line[0]["cell"]
+        u = ((cell["left"] + cell["right"]) / 2 - left) / span
+        # Spend more of the available space early, as in the sample table.
+        aim = left + span * (u + .32 * u * (1 - u)) + rng.uniform(-46, 46) * unit
+        x = clamp(aim - width * fit / 2, start, stop)
+        objects = line + parts
+        for o in objects:
+            o["x"] = x + fit * o["x"]
+            o["w"] *= fit
+        header = cell["row"] == 0
+        clearance = rng.uniform(-2.4, 1.2) if header else max(-3., rng.uniform(-5, 8))
+        _rest_on_rule(objects, profile, bounds, clearance, unit, lettering=header)
+        start = x + width * fit + gap
+        stop += width * fit + gap
+
+
+def _tilt_display(objects, page, index, unit, rng):
+    """Apply a slow drift after band fitting. Keep fraction branches with their bar."""
+    vis = [o for o in objects if "tex" not in o]
+    x0 = min(o["x"] for o in vis)
+    span = max(o["x"] + o["w"] for o in vis) - x0
+    angle = rng.choice((-1, 1)) * rng.uniform(.4, 1.2)
+    phase = rng.random() * tau
+    anchors = {}
+    bars = [o for o in vis if o.get("type") == "frac_bar"]
+    for bar in sorted(bars, key=lambda o: o["w"]):
+        for gid in bar["num_glyph_ids"] + bar["den_glyph_ids"]:
+            anchors[gid] = _center(bar)
+    # The pen extends beyond each nominal bar. Share the gap between
+    # adjacent bars, and keep the nib away from neighbouring delimiters.
+    for bar in bars:
+        for other in vis:
+            if (other is bar or other["y"] > bar["y"] + bar["h"] + 3 * unit
+                    or other["y"] + other["h"] < bar["y"] - 3 * unit):
+                continue
+            left = other["x"] + other["w"] <= bar["x"]
+            gap = (bar["x"] - other["x"] - other["w"] if left
+                   else other["x"] - bar["x"] - bar["w"])
+            if gap >= 0:
+                key = "left_ext_px" if left else "right_ext_px"
+                share = .5 if other.get("type") == "frac_bar" else 1.
+                bar[key] = min(bar[key], max(0., (gap - 3 * unit) * share))
+    offsets = []
+    for o in vis:
+        x = anchors.get(o.get("target_glyph_id", o.get("id")), _center(o)) - x0
+        offsets.append((x - span / 2) * tan(radians(angle)) + 1.4 * unit * sin(phase + tau * x / span))
+
+    # Shallow first/last rows can leave less headroom than the requested slope.
+    _, top, _, bottom = page["stationery_bounds"]
+    bands = [_band_over_span(page["stationery_profiles"], index, o["x"], o["x"] + o["w"],
+                             top + 3 * unit, bottom - 3 * unit, 4.5 * unit) for o in vis]
+    for gain in (1., .75, .5, .25, 0.):
+        lo = max(a - o["y"] - gain * d for o, (a, b), d in zip(vis, bands, offsets))
+        hi = min(b - o["y"] - o["h"] - gain * d for o, (a, b), d in zip(vis, bands, offsets))
+        if lo <= hi:
+            # Reject any drift that would close a vertical gap between
+            # parts with overlapping horizontal spans (e.g. limits).
+            if any(a["y"] + a["h"] <= b["y"] and a["x"] < b["x"] + b["w"]
+                   and b["x"] < a["x"] + a["w"]
+                   and a["y"] + a["h"] + gain * da > b["y"] + gain * db
+                   for a, da in zip(vis, offsets) for b, db in zip(vis, offsets)):
+                continue
+            for o, d in zip(vis, offsets):
+                _shift(o, 0, gain * d + clamp(0., lo, hi))
+            for eq in objects:
+                if "tex" in eq:
+                    eq["line_tilt_deg"] = round(angle * gain, 3)
+            _refresh_equations(objects)
+            break
+
+
 def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYLE):
     unit = page["width_px"] / 2480
     width = page["width_px"]
     rich = style.name != "legacy"
     rhythm_rng = Random(f"rhythm:{page_seed}:{page['page_index']}:{style.name}") if rich else None
+    learned = (
+        create_sampler(
+            seed=f"{page_seed}:{page['page_index']}:{style.name}"
+        )
+        if rich else None
+    )
     block_states = {}
     if rich:
         math_st = MathHandStyle(
@@ -869,6 +1080,23 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
     def table_cell_offset(cell):
         col_key = round(cell["left"])
         row_key = cell["row"]
+        if style.table_natural_wander:
+            if col_key not in col_bias:
+                col_bias[col_key] = max(-16.0 * unit, min(16.0 * unit, hand.gauss(0, 8.5 * unit)))
+            if row_key not in row_drift:
+                row_drift[row_key] = max(-10.0 * unit, min(10.0 * unit, hand.gauss(0, 5.2 * unit)))
+                row_y_bias[row_key] = max(-4.8 * unit, min(4.8 * unit, hand.gauss(0, 2.4 * unit)))
+            if row_key == 0:
+                dx = max(-14.0 * unit, min(14.0 * unit, col_bias[col_key] * 0.65 + hand.gauss(0, 5.5 * unit)))
+                dy = max(-4.5 * unit, min(4.5 * unit, hand.gauss(0, 2.0 * unit)))
+                slope = tan(radians(max(-.65, min(.65, hand.gauss(0, .32)))))
+                return dx, dy, slope
+            dx = col_bias[col_key] + row_drift[row_key] + hand.gauss(0, 7.5 * unit)
+            dy = row_y_bias[row_key] + hand.gauss(0, 2.8 * unit)
+            dx = max(-24.0 * unit, min(24.0 * unit, dx))
+            dy = max(-7.5 * unit, min(7.5 * unit, dy))
+            slope = tan(radians(max(-.75, min(.75, hand.gauss(0, .36)))))
+            return dx, dy, slope
         if col_key not in col_bias:
             col_bias[col_key] = max(-7.5 * unit, min(7.5 * unit, hand.gauss(0, 4.0 * unit)))
         if row_key not in row_drift:
@@ -886,6 +1114,7 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
         return dx, dy, slope
 
     table_borders = [s for s in page["structures"] if s.get("type") == "table_line"]
+    table_rows = defaultdict(list)
     previous_row = []
     for key, line in lines.items():
         if line[0]["block_kind"] == "page_number":
@@ -893,6 +1122,8 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                 digit.update(scale=1, angle=rng.uniform(-2, 2), shear=rng.uniform(-.03, .03))
             continue
         display = line[0]["block_kind"] == "display_math"
+        if learned is not None:
+            learned.new_line()
         table = line[0]["block_kind"] == "table_cell"
         factor = .23 if table else .45 if line[0]["block_kind"] == "code" else 1
         dx = signed(3, 9) * unit * factor
@@ -910,6 +1141,8 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
             # (and extra gentle on elastically compressed lines).
             dx_cap = 3.0 * unit if line_comp > 0.25 else 7.0 * unit
             dx = clamp(rhythm_rng.gauss(0.0, 3.2 * unit * (1.0 - 0.55 * line_comp)), -dx_cap, dx_cap)
+            if learned is not None:
+                dx = learned.line_offset(dx, unit, line_comp)
         slope = tan(radians(signed(.20, .55))) * factor
         phase, wave = rng.random() * tau, rng.uniform(.7, 1.45) * tau
         amp = rng.uniform(1.2, 3.2) * unit * factor
@@ -917,9 +1150,29 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
         profile = None
         index = 0
         cell = line[0].get("cell")
-        if cell:
+        free_cell = (style.organic_layout and table and cell and printed
+                     and page.get("stationery_profiles") and not table_borders)
+        if free_cell:
+            dx = dy = slope = 0.
+        elif cell:
             dx, dy, slope = table_cell_offset(cell)
             amp = 0
+        prose_line = (
+            printed
+            and not display
+            and not table
+            and style.continuous_prose
+            and any(_prose(g) for g in line)
+        )
+        prose_rng = Random(f"continuous_prose:{page_seed}:{page['page_index']}:{key}") if prose_line else None
+        line_em = median([g.get("font_size_px", 54.0 * unit) for g in line if _prose(g)] or [54.0 * unit]) if prose_line else 54.0 * unit
+        w_curve = None
+        right_reserve = 0.0
+        if prose_line:
+            dx += clamp(prose_rng.gauss(0.0, 4.2 * unit * (1.0 - 0.65 * line_comp)), -9.0 * unit, 9.0 * unit)
+        if prose_line and style.name == "planb_v14":
+            # The primary return trajectory is already in Stage 1.
+            dx = clamp(dx, -2 * unit, 2 * unit)
         if printed:
             if display or table:
                 slope = slope if table else 0
@@ -940,9 +1193,30 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                     index = min(range(len(rules)), key=lambda i: abs(rules[i] - 10*unit - base))
                 if page.get("stationery_profiles"):
                     profile = page["stationery_profiles"][index]
-                dy = rules[index] - rng.uniform(9.0, 11.2)*unit - base
-                slope = tan(radians(rng.uniform(-.21, .21)))
-                amp = rng.uniform(*style.prose_wave_range_px)*unit
+                extra_lift = prose_rng.uniform(0.095, 0.195) * line_em if prose_line else 0.0
+                dy = rules[index] - (rng.uniform(9.0, 11.2)*unit + extra_lift) - base
+                is_neat_title = style.neat_title_hanzi and line[0]["block_kind"] == "title"
+                if is_neat_title:
+                    slope = tan(radians(rng.uniform(-.09, .09)))
+                    amp = rng.uniform(.35, .85) * unit
+                else:
+                    slope = tan(radians(rng.uniform(-.21, .21)))
+                    amp = rng.uniform(*style.prose_wave_range_px)*unit
+                if prose_line and style.organic_layout and not is_neat_title:
+                    dy = rules[index] - base - (7.8 * unit + .3 * extra_lift)
+                    slope *= 1.75
+                if prose_line:
+                    x_min = min(g["x"] for g in line)
+                    x_max = max(g["x"] + g["w"] for g in line)
+                    wrist_amp = prose_rng.uniform(3.2, 5.8) * unit
+                    if learned is not None:
+                        wrist_amp = learned.wrist_amplitude(wrist_amp, line_em)
+                    if style.organic_layout and not is_neat_title:
+                        wrist_amp *= 1.25
+                    w_curve = wrist_curve(
+                        x_min, x_max, line_em, prose_rng, amp_px=wrist_amp
+                    )
+                    right_reserve = prose_rng.uniform(0.1, 2.2) * line_em * max(0.0, 1.0 - 0.75 * line_comp)
         elif ruled and line[0]["block_kind"] in ("paragraph", "list_item"):
             bases = [g["baseline_y"] for g in line if g["ast_role"] in ("none", "base")]
             if bases:
@@ -958,7 +1232,9 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
 
         centres = {o["eq_id"]: _center(o) for o in parts[key] if "tex" in o} if printed else {}
         for item in line + parts[key]:
-            _shift(item, dx, drift(centres.get(item.get("eq_id"), _center(item))))
+            item_x = centres.get(item.get("eq_id"), _center(item))
+            wrist_dy = w_curve(item_x) if (w_curve is not None and not item.get("eq_id") and item.get("block_kind") in PROSE) else 0.0
+            _shift(item, dx, drift(item_x) + wrist_dy)
         bars = [o for o in parts[key] if o.get("type") == "frac_bar"]
         for bar in bars:
             # Pre-sample fraction bar tilt & extensions using an isolated RNG so layout
@@ -1006,6 +1282,12 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
             scale = rng.uniform(1.12, 1.20) if script else rng.uniform(.95, 1.05)
             angle, shear = rng.uniform(-2.2, 2.2), rng.uniform(-.035, .035)
             width_scale = scale
+            if style.neat_title_hanzi and g["block_kind"] == "title" and g["kind"] == "hanzi":
+                scale = rng.uniform(.975, 1.028)
+                width_scale = scale * rng.uniform(.985, 1.015)
+                angle = rng.uniform(-1.15, 1.15)
+                shear = rng.uniform(-.018, .018)
+                g["pressure_bias"] = rng.uniform(-.015, .025)
             in_latin_word = (
                 rich and style.latin_run_rhythm and not g["eq_id"]
                 and g["block_kind"] in (PROSE | {"code"})
@@ -1029,6 +1311,15 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                         g, previous, next_g, r_state, rhythm_rng, style, unit, printed,
                         local_normal_h=local_normal_h,
                     )
+                    if learned is not None:
+                        scale, width_scale, angle, shear, b_dy, g_sp, p_bias = learned.adjust(
+                            g,
+                            (scale, width_scale, angle, shear, b_dy, g_sp, p_bias),
+                            style,
+                            unit,
+                            reset=reset,
+                            next_g=next_g,
+                        )
                     if line_comp > 0.25:
                         width_scale = 1.0 + (width_scale - 1.0) * (1.0 - 0.25 * line_comp)
                     g["pressure_bias"] = p_bias
@@ -1075,6 +1366,8 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                 g["pressure_bias"] = clamp(st.pressure_sigma * eq_st.pressure_bias + pose_rng.gauss(0, .012), -.085, .095)
                 if not script:
                     size = clamp(1 + st.size_sigma * eq_st.size + pose_rng.gauss(0, .012), .90 if rich else .91, 1.10 if rich else 1.09)
+                    if style.organic_layout and display:
+                        size = clamp(1 + 1.28 * (size - 1), .88, 1.12)
                     scale = size
                     w_cap = .045 if rich else .03
                     width_scale = size * clamp(1 + pose_rng.gauss(0, st.width_sigma), 1 - w_cap, 1 + w_cap)
@@ -1085,6 +1378,8 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                             st.baseline_sigma_em * eq_st.baseline_offset + pose_rng.gauss(0, .009),
                             -st.baseline_cap_em, st.baseline_cap_em,
                         )
+                        if style.organic_layout and display:
+                            bounce *= 1.32
                         if is_op:
                             bounce *= .55
                         if printed:
@@ -1098,6 +1393,28 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                 if printed and g["symbol_id"] == "-":
                     # Keep shortened superscript/subscript minus signs crisp without stretching width.
                     width_scale = 0.94
+            if (
+                style.name == "planb_v14"
+                and g["eq_id"]
+                and not table
+                and g["ast_role"] == "base"
+                and g["kind"] in ("latin", "digit")
+            ):
+                # Existing samples already carry the user's slant.
+                angle *= .86
+                shear *= .76
+
+                # Preserve scripts, fractions and tall operators.
+                if (
+                    not display
+                    and local_normal_h
+                    and g["h"] < .83 * local_normal_h
+                ):
+                    scale *= 1.04
+                    width_scale *= 1.018
+
+            if style.line_end_squeeze and "end_scale" in g:
+                width_scale = min(1., max(.98, width_scale))
             g.update(scale=scale, angle=angle, shear=shear)
             g["x"] -= (width_scale - 1) * g["w"] / 2
             anchor = g["y"] + g["h"]/2 if script else g["baseline_y"]
@@ -1228,9 +1545,17 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                 min(bounds[2], r_lim) if r_lim is not None else bounds[2],
                 bounds[3],
             )
-        if any(_prose(g) for g in line):
+        if prose_line and style.name == "planb_v14":
+            if style.line_end_squeeze:
+                right_reserve = .12 * line_em + .20 * right_reserve
+            else:
+                right_reserve = min(.30 * line_em, right_reserve)
+
+        if any(_prose(g) for g in line) or (style.line_end_squeeze and "return_em" in line[0]):
             if printed:
-                _advance_mixed_line(line, parts[key], line_bounds, unit, rich=rich, line_comp=line_comp)
+                _advance_mixed_line(line, parts[key], line_bounds, unit, rich=rich,
+                                    line_comp=line_comp, right_reserve=right_reserve,
+                                    squeeze=style.line_end_squeeze)
             else:
                 _advance_prose(line, parts[key], line_bounds, unit)
 
@@ -1253,11 +1578,41 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
             if shift_y:
                 for obj in line + parts[key]:
                     _shift(obj, 0.0, shift_y)
+        if free_cell:
+            table_rows[line[0]["stationery_row"]].append((line, parts[key]))
+            continue
         if table and printed and page.get("stationery_profiles"):
             # Keep ALL table cells (header and data) cleanly clear of printed red guides.
             profiles = page["stationery_profiles"]
             vis_t = [o for o in line + parts[key] if "ast_role" in o or "type" in o]
             if cell is not None and vis_t:
+                if style.table_handwritten_scale > 1.01:
+                    t_scale = (
+                        min(1.13, style.table_handwritten_scale * 0.90)
+                        if cell["row"] == 0
+                        else style.table_handwritten_scale
+                    )
+                    vx0 = min(o["x"] for o in vis_t)
+                    vx1 = max(o["x"] + o["w"] for o in vis_t)
+                    vy0 = min(o["y"] for o in vis_t)
+                    vy1 = max(o["y"] + o["h"] for o in vis_t)
+                    gutter = 24.0 * unit if style.table_natural_wander else 10.0 * unit
+                    avail_w = max(12.0 * unit, (cell["right"] - cell["left"]) - gutter)
+                    if (vx1 - vx0) * t_scale > avail_w:
+                        t_scale = max(1.0, avail_w / max(1.0, vx1 - vx0))
+                    vcx = 0.5 * (vx0 + vx1)
+                    vcy = 0.5 * (vy0 + vy1)
+                    for o in vis_t:
+                        ocx = o["x"] + o["w"] / 2
+                        ocy = o["y"] + o["h"] / 2
+                        o["w"] *= t_scale
+                        o["h"] *= t_scale
+                        o["x"] = vcx + t_scale * (ocx - vcx) - o["w"] / 2
+                        o["y"] = vcy + t_scale * (ocy - vcy) - o["h"] / 2
+                        if "baseline_y" in o:
+                            o["baseline_y"] = vcy + t_scale * (o["baseline_y"] - vcy)
+                            o["font_size_px"] *= t_scale
+                            o["scale"] *= t_scale
                 mid_y = median(o["y"] + o["h"]/2 for o in vis_t)
                 pitch = layout["rule_spacing_mm"] * page["height_px"] / layout["height_mm"]
                 t_row = min(range(len(rules)), key=lambda i: abs(rules[i] - pitch/2 - mid_y))
@@ -1275,10 +1630,46 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                     hi = min(hi, bot_b - (4.5*unit if cell["row"] == 0 else 2.5*unit))
                 low_y = min(o["y"] for o in vis_t)
                 high_y = max(o["y"] + o["h"] for o in vis_t)
-                shift_y = max(lo - low_y, min(0.0, hi - high_y))
+                if style.table_natural_wander:
+                    # Rest handwritten table rows naturally near the lower red ruled line (like real handwriting).
+                    target_bot = hi - max(1.0 * unit, min(10.0 * unit, 4.5 * unit + hand.gauss(0, 2.2 * unit)))
+                    shift_y = target_bot - high_y
+                    shift_y = max(lo - low_y, min(hi - high_y, shift_y))
+                else:
+                    shift_y = max(lo - low_y, min(0.0, hi - high_y))
                 if shift_y:
                     for obj in line + parts[key]:
                         _shift(obj, 0.0, shift_y)
+
+        # Titles and table headers skip mixed-line progression. After their size
+        # jitter, separate adjacent prose boxes without moving the line centre.
+        if style.line_end_squeeze and (table or line[0]["block_kind"] in ("title", "caption")):
+            offset = 0.
+            equation_offsets = {}
+            for a, b in zip(line, line[1:]):
+                if not a.get("eq_id") and not b.get("eq_id"):
+                    offset = max(offset, a["x"] + a["w"] + 1.5 * unit - b["x"])
+                _shift(b, offset)
+                if b.get("eq_id"):
+                    equation_offsets[b["eq_id"]] = offset
+            if offset:
+                for o in parts[key]:
+                    _shift(o, equation_offsets.get(o.get("eq_id"), 0.))
+                for o in line + parts[key]:
+                    _shift(o, -offset / 2)
+
+        organic_display = (style.organic_layout and display and printed
+                           and page.get("stationery_profiles")
+                           and not any(len(o.get("stationery_rows", [])) > 1 for o in parts[key]))
+        if organic_display:
+            display_rng = Random(f"display:{page_seed}:{key}")
+            if not is_docked_display:
+                indent = (display_rng.uniform(1.2, 2.2) if display_rng.random() < .5
+                          else display_rng.uniform(3.5, 5.5))
+                target = line_bounds[0] + indent * 54 * unit
+                shift = target - min(o["x"] for o in line + parts[key] if "tex" not in o)
+                for o in line + parts[key]:
+                    _shift(o, shift)
 
         row = [] if table else line + [o for o in parts[key] if "type" in o]
         extra = 0
@@ -1294,15 +1685,68 @@ def _perturb_page(page, rng, ruled, layout, hand, page_seed=0, style=LEGACY_STYL
                                            cell["right"]-5*unit, bounds[3]))
         elif page.get("stationery_bounds"):
             if style.center_table_caption and "caption_center_x" in line[0]:
+                if style.table_handwritten_scale > 1.01:
+                    c_scale = min(1.22, 0.94 * style.table_handwritten_scale)
+                    vx0 = min(o["x"] for o in line)
+                    vx1 = max(o["x"] + o["w"] for o in line)
+                    vy0 = min(o["y"] for o in line)
+                    vy1 = max(o["y"] + o["h"] for o in line)
+                    vcx, vcy = 0.5 * (vx0 + vx1), 0.5 * (vy0 + vy1)
+                    for o in line + parts[key]:
+                        if "w" in o and "h" in o:
+                            ocx, ocy = o["x"] + o["w"] / 2, o["y"] + o["h"] / 2
+                            o["w"] *= c_scale
+                            o["h"] *= c_scale
+                            o["x"] = vcx + c_scale * (ocx - vcx) - o["w"] / 2
+                            o["y"] = vcy + c_scale * (ocy - vcy) - o["h"] / 2
+                            if "baseline_y" in o:
+                                o["baseline_y"] = vcy + c_scale * (o["baseline_y"] - vcy)
+                                o["font_size_px"] *= c_scale
+                                o["scale"] *= c_scale
                 cx = (min(g["x"] for g in line) + max(g["x"] + g["w"] for g in line)) / 2
+                cap_jitter = max(-26.0 * unit, min(26.0 * unit, hand.gauss(0, 12.0 * unit))) if style.table_natural_wander else 0.0
+                if style.organic_layout:
+                    cap_jitter = hand.choice((-1, 1)) * hand.uniform(26, 64) * unit
                 for obj in line + parts[key]:
-                    _shift(obj, line[0]["caption_center_x"] - cx, 0)
+                    _shift(obj, line[0]["caption_center_x"] + cap_jitter - cx, 0)
             _fit_group(line + parts[key], line_bounds)
             # Final safety pass: ensure no glyph grazed a printed red rule after harmonization/fit.
             if rich and printed and not table and page.get("stationery_profiles"):
                 _clear_printed_rules(line, parts[key], page, index, unit, by_id, style=style,
                                      prose=True, equations=True)
+        if style.line_end_squeeze and display:
+            # Final rule fitting can leave a hat wider than its target, or a
+            # side limit intruding into the integral. Move limits as a group.
+            for part in parts[key]:
+                if (part.get("type") == "accent_hat" and part.get("target_glyph_id") in by_id
+                        and len(part.get("target_glyph_ids", [])) == 1):
+                    target = by_id[part["target_glyph_id"]]
+                    part["w"] = min(part["w"], target["w"])
+                    part["x"] = clamp(part["x"], target["x"], target["x"] + target["w"] - part["w"])
+                if part.get("type") == "big_int" and part.get("limit_mode") == "side":
+                    for role in ("limit_lower", "limit_upper"):
+                        limits = [g for g in line if g.get("limit_owner_id") == part["id"]
+                                  and g["ast_role"] == role]
+                        if not limits:
+                            continue
+                        x0 = min(g["x"] for g in limits)
+                        x1 = max(g["x"] + g["w"] for g in limits)
+                        stop = min((o["x"] for o in line + parts[key] if o["x"] >= x1),
+                                   default=line_bounds[2])
+                        shift = min(part["x"] + part["w"] + unit - x0, stop - unit - x1)
+                        if shift > 0:
+                            for g in limits:
+                                _shift(g, shift)
+        if organic_display:
+            _tilt_display(line + parts[key], page, index, unit, display_rng)
+        if style.organic_layout and "caption_center_x" in line[0] and page.get("stationery_profiles"):
+            _rest_on_rule(line + parts[key], page["stationery_profiles"][index],
+                          bounds, -.8, unit, lettering=True)
         previous_row = row
+
+    for index, cells in table_rows.items():
+        table_rng = Random(f"table:{page_seed}:{page['page_index']}:{index}")
+        _place_table_row(cells, page["stationery_profiles"][index], bounds, unit, style, table_rng)
 
 
 def perturb_layout(layout_ast, seed=0, *, ruled_paper=None, style=None):

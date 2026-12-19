@@ -34,8 +34,9 @@ final class StylusCanvasView extends View {
     private Canvas cache;
     private Draft draft;
     private String glyph;
-    private boolean math, ghost, penOnly;
+    private boolean math, ghost, penOnly, tableMode;
     private int pointer = -1;
+    private float sheetLeft, sheetTop, sheetWidth, sheetHeight;
 
     StylusCanvasView(Context context) {
         super(context);
@@ -55,7 +56,40 @@ final class StylusCanvasView extends View {
         this.math = math;
         this.ghost = ghost;
         this.penOnly = penOnly;
+        this.tableMode = false;
         rebuild();
+    }
+
+    void bindTable(Draft draft, boolean penOnly) {
+        finishStroke();
+        this.draft = draft;
+        this.glyph = "TABLE";
+        this.math = false;
+        this.ghost = false;
+        this.penOnly = penOnly;
+        this.tableMode = true;
+        rebuild();
+    }
+
+    float sheetLeft() { return sheetLeft; }
+    float sheetTop() { return sheetTop; }
+    float sheetWidth() { return sheetWidth; }
+    float sheetHeight() { return sheetHeight; }
+
+    private void updateSheetRect(int w, int h) {
+        float padX = 10 * dp, padY = 8 * dp;
+        float availW = Math.max(1f, w - 2 * padX);
+        float availH = Math.max(1f, h - 2 * padY);
+        float aspect = (float) CaptureCodec.TABLE_WIDTH / CaptureCodec.TABLE_HEIGHT;
+        if (availW / availH > aspect) {
+            sheetHeight = availH;
+            sheetWidth = availH * aspect;
+        } else {
+            sheetWidth = availW;
+            sheetHeight = availW / aspect;
+        }
+        sheetLeft = (w - sheetWidth) / 2f;
+        sheetTop = (h - sheetHeight) / 2f;
     }
 
     void setPenOnly(boolean value) { penOnly = value; }
@@ -88,6 +122,7 @@ final class StylusCanvasView extends View {
         if (cache == null || draft == null) return;
         bitmap.eraseColor(0);
         int w = bitmap.getWidth(), h = bitmap.getHeight();
+        updateSheetRect(w, h);
         if (draft.width > 0 && (draft.width != w || draft.height != h)) {
             double scale = Math.min((double) w / draft.width, (double) h / draft.height);
             double dx = (w - draft.width * scale) / 2, dy = (h - draft.height * scale) / 2;
@@ -107,7 +142,10 @@ final class StylusCanvasView extends View {
         invalidate();
     }
 
-    private void width(double pressure) { ink.setStrokeWidth(dp * (1.4f + 4.5f * (float) pressure)); }
+    private void width(double pressure) {
+        if (tableMode) ink.setStrokeWidth(dp * (0.95f + 2.4f * (float) pressure));
+        else ink.setStrokeWidth(dp * (1.4f + 4.5f * (float) pressure));
+    }
 
     // Incremental midpoint quadratics keep the live drawing cost per event constant.
     private void drawSegment(List<Point> path, int i) {
@@ -143,11 +181,12 @@ final class StylusCanvasView extends View {
 
     private void append(float x, float y, float pressure, long time) {
         List<Point> line = draft.paths.get(draft.paths.size()-1);
-        if (draft.count >= CaptureCodec.MAX_POINTS) return;
+        int maxPoints = tableMode ? CaptureCodec.TABLE_MAX_POINTS : CaptureCodec.MAX_POINTS;
+        if (draft.count >= maxPoints) return;
         line.add(new Point(x, y, Math.max(0, Math.min(1, pressure)), Math.max(0, time - draft.start)));
         draft.count++;
         drawSegment(line, line.size()-1);
-        if (draft.count == CaptureCodec.MAX_POINTS) limit();
+        if (draft.count == maxPoints) limit();
     }
 
     private void limit() {
@@ -166,7 +205,9 @@ final class StylusCanvasView extends View {
             // Consume even a palm DOWN so we still receive the stylus POINTER_DOWN.
             if (pointer != -1 || !(type == MotionEvent.TOOL_TYPE_STYLUS ||
                     (!penOnly && type == MotionEvent.TOOL_TYPE_FINGER))) return true;
-            if (draft.paths.size() >= CaptureCodec.MAX_STROKES || draft.count >= CaptureCodec.MAX_POINTS) {
+            int maxStrokes = tableMode ? CaptureCodec.TABLE_MAX_STROKES : CaptureCodec.MAX_STROKES;
+            int maxPoints = tableMode ? CaptureCodec.TABLE_MAX_POINTS : CaptureCodec.MAX_POINTS;
+            if (draft.paths.size() >= maxStrokes || draft.count >= maxPoints) {
                 limit();
                 return true;
             }
@@ -194,7 +235,24 @@ final class StylusCanvasView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), side = Math.min(w, h) * .86f;
+        float w = getWidth(), h = getHeight();
+        if (tableMode) {
+            updateSheetRect((int) w, (int) h);
+            guide.setPathEffect(null);
+            guide.setStyle(Paint.Style.STROKE);
+            guide.setStrokeWidth(dp);
+            guide.setColor(0xffe0d5d0);
+            c.drawRect(sheetLeft, sheetTop, sheetLeft + sheetWidth, sheetTop + sheetHeight, guide);
+            guide.setColor(0x66c43c35);
+            guide.setStrokeWidth(1.1f * dp);
+            for (int ry : CaptureCodec.TABLE_RULE_LINES_Y) {
+                float y = sheetTop + sheetHeight * ry / CaptureCodec.TABLE_HEIGHT;
+                c.drawLine(sheetLeft + 4 * dp, y, sheetLeft + sheetWidth - 4 * dp, y, guide);
+            }
+            if (bitmap != null) c.drawBitmap(bitmap, 0, 0, null);
+            return;
+        }
+        float side = Math.min(w, h) * .86f;
         float left = (w - side) / 2, top = (h - side) / 2;
         guide.setStyle(Paint.Style.STROKE);
         guide.setStrokeWidth(dp);

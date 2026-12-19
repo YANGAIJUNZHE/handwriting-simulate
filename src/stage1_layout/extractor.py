@@ -117,6 +117,7 @@ def extract_layout(paper_path=PAPER_MD, *, include_appendix=False, layout=PageLa
         raise ValueError("Page size and rule spacing must be positive")
     settings = asdict(layout)
     settings["writing_style"] = style.name
+    settings["single_row_table_header"] = bool(style.table_no_rules and style.table_natural_wander)
     if stationery is not None:
         settings.update(grid_settings(layout, stationery))
     request = {"blocks": blocks, "equations": equations, "symbols": GLYPHS,

@@ -155,7 +155,19 @@ def render_document(pages, root, *, source, executable, seed, samples, height, d
         settings = dict(version=result["version"], device=result["device"], samples=samples,
                         stationery_albedo=str(albedo))
         if save_blend:
-            blend = root / f"page_{pages[0]['page']:02d}.blend"
-            (work / "scene.blend").replace(blend)
-            settings["blend"] = str(blend)
+            settings["blends"] = []
+            multi = result.get("multi_blend", False)
+
+            # Retain compatibility with existing single-scene jobs.
+            for page in (pages if multi else pages[:1]):
+                n = page["page"]
+                dst = root / f"page_{n:02d}.blend"
+                src = work / (
+                    f"{n}.blend" if multi else "scene.blend"
+                )
+
+                src.replace(dst)
+                settings["blends"].append(str(dst))
+
+            settings["blend"] = settings["blends"][0]
         return settings

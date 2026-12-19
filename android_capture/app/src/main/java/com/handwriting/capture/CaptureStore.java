@@ -19,13 +19,14 @@ import java.util.Map;
 
 /** A single writer owns the files. Publish a new snapshot only after a successful commit. */
 final class CaptureStore {
-    static final int MATH = 0, REFS = 1, OVERRIDE = 2, PHOTOS = 3;
+    static final int MATH = 0, REFS = 1, OVERRIDE = 2, PHOTOS = 3, TABLES = 4;
     final Map<String, String> symbols = new LinkedHashMap<>(), references = new LinkedHashMap<>(),
             corrections = new LinkedHashMap<>();
     final File photos;
     private final File[] files;
-    private final File refs, marker;
+    private final File refs, marker, tableFile;
     private final JSONObject[] records = new JSONObject[3];
+    private JSONObject tableDoc;
 
     CaptureStore(File root, String asset) throws IOException, JSONException {
         File samples = new File(root, "user_samples");
@@ -36,6 +37,7 @@ final class CaptureStore {
         marker = new File(refs, ".pending.tmp");
         files = new File[]{new File(samples, "math_symbols.json"), new File(refs, "manifest.json"),
                 new File(samples, "hanzi_override.json")};
+        tableFile = new File(samples, "table_samples.json");
         File external = new File(root, "inventory.json");
         JSONObject inventory = new JSONObject(external.exists() ? read(external) : asset);
         targets(inventory.getJSONArray("math_symbols"), symbols);
@@ -47,7 +49,49 @@ final class CaptureStore {
             records[i] = files[i].exists() ? new JSONObject(read(files[i])) : new JSONObject();
         for (Iterator<String> it = records[OVERRIDE].keys(); it.hasNext(); )
             corrections.putIfAbsent(it.next(), "手动补录");
+        tableDoc = tableFile.exists() ? new JSONObject(read(tableFile)) : defaultTableDoc();
         recoverReference();
+    }
+
+    private static JSONObject defaultTableDoc() throws JSONException {
+        JSONArray rules = new JSONArray();
+        for (int y : CaptureCodec.TABLE_RULE_LINES_Y) rules.put(y);
+        return new JSONObject()
+                .put("canvas_width", CaptureCodec.TABLE_WIDTH)
+                .put("canvas_height", CaptureCodec.TABLE_HEIGHT)
+                .put("rule_lines_y", rules)
+                .put("captures", new JSONArray());
+    }
+
+    JSONArray tableCaptures() {
+        JSONArray rows = tableDoc == null ? null : tableDoc.optJSONArray("captures");
+        return rows == null ? new JSONArray() : rows;
+    }
+
+    void saveTable(String name, List<List<CaptureCodec.Point>> strokes,
+                   double left, double top, double width, double height) throws IOException, JSONException {
+        JSONObject item = CaptureCodec.encodeTableCapture(name, strokes, left, top, width, height);
+        JSONObject next = defaultTableDoc();
+        JSONArray prev = tableCaptures();
+        JSONArray list = new JSONArray();
+        for (int i = 0; i < prev.length(); i++) list.put(prev.getJSONObject(i));
+        list.put(item);
+        next.put("captures", list);
+        json(tableFile, next);
+        tableDoc = next;
+    }
+
+    void deleteTable(String captureId) throws IOException, JSONException {
+        JSONObject next = defaultTableDoc();
+        JSONArray prev = tableCaptures();
+        JSONArray list = new JSONArray();
+        for (int i = 0; i < prev.length(); i++) {
+            JSONObject row = prev.getJSONObject(i);
+            if (!row.getString("id").equals(captureId)) list.put(row);
+        }
+        next.put("captures", list);
+        json(tableFile, next);
+        tableDoc = next;
     }
 
     private static String read(File file) throws IOException {

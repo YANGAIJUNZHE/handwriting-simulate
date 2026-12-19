@@ -19,7 +19,7 @@ export async function measurePages({blocks, equations, layout, size, inlineMathT
         const tr = el.insertRow();
         for (const cell of row) {
           const td = document.createElement(r ? 'td' : 'th');
-          td.innerHTML = r ? cell : cell.replace('（', '<br>（');
+          td.innerHTML = (r || layout.single_row_table_header) ? cell : cell.replace('（', '<br>（');
           tr.append(td);
         }
       });
@@ -56,6 +56,7 @@ export async function measurePages({blocks, equations, layout, size, inlineMathT
     el.className = 'page';
     if (grid) {
       el.classList.add('stationery');
+      if (layout.single_row_table_header) el.classList.add('single-row-header');
       el.style.padding = ['top', 'right', 'bottom', 'left']
         .map(side => layout[side + '_mm']*10 + 'px').join(' ');
     }

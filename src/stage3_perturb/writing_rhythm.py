@@ -40,6 +40,7 @@ class RhythmState:
     baseline_offset: float = 0.0
     pressure_bias: float = 0.0
     fast_burst: int = 0
+    just_finished_burst: bool = False
 
     def step(self, rng, *, reset=False, new_line=False):
         def evolve(z, rho):
@@ -57,12 +58,53 @@ class RhythmState:
         self.baseline_offset = evolve(self.baseline_offset, 0.80)
         self.pressure_bias = evolve(self.pressure_bias, 0.74)
 
+        was_burst = self.fast_burst > 0
+        self.just_finished_burst = False
         if reset:
             self.fast_burst = 0
         elif self.fast_burst > 0:
             self.fast_burst -= 1
+            if self.fast_burst == 0 and was_burst:
+                self.just_finished_burst = True
         elif rng.random() < 0.16:
             self.fast_burst = rng.randint(3, 6)
+
+
+def wrist_curve(x_start, x_end, em, rng, *, amp_px=4.5):
+    """Build a C1-smooth wrist vertical-drift curve across a prose line using 4.5-7.5 em spans."""
+    span = max(1.0, float(x_end) - float(x_start))
+    step_em = max(1.0, float(em))
+    knots_x = [float(x_start)]
+    cursor = float(x_start)
+    while cursor < x_end:
+        cursor += rng.uniform(4.5, 7.5) * step_em
+        knots_x.append(min(float(x_end), cursor))
+    if len(knots_x) < 2:
+        knots_x.append(float(x_end) + step_em)
+
+    # Correlated wrist heights across pivots, zero-centered so the line stays inside its band.
+    raw_y = []
+    z = rng.gauss(0.0, 0.85)
+    for _ in knots_x:
+        z = 0.58 * z + sqrt(1.0 - 0.58 * 0.58) * rng.gauss(0.0, 1.0)
+        raw_y.append(_clamp(z * 0.55 * amp_px, -amp_px, amp_px))
+    mean_y = sum(raw_y) / len(raw_y)
+    knots_y = [_clamp(v - mean_y, -amp_px, amp_px) for v in raw_y]
+
+    def evaluate(x):
+        if x <= knots_x[0]:
+            return knots_y[0]
+        if x >= knots_x[-1]:
+            return knots_y[-1]
+        for i in range(len(knots_x) - 1):
+            x0, x1 = knots_x[i], knots_x[i + 1]
+            if x <= x1:
+                t = (x - x0) / max(1e-6, x1 - x0)
+                s = t * t * (3.0 - 2.0 * t)
+                return knots_y[i] + (knots_y[i + 1] - knots_y[i]) * s
+        return knots_y[-1]
+
+    return evaluate
 
 
 def sample_hanzi_step(glyph, prev_g, next_g, state, rng, style, unit, printed, *, local_normal_h=None):
@@ -124,6 +166,22 @@ def sample_hanzi_step(glyph, prev_g, next_g, state, rng, style, unit, printed, *
     )
     if glyph["kind"] == "hanzi" and state.fast_burst > 0:
         gap_delta -= rng.uniform(1.5, 3.2) * unit
+
+    if style.continuous_prose and glyph["kind"] == "hanzi":
+        speed = 0.45 * _clamp(state.tempo, -1.8, 1.8) + (0.45 if state.fast_burst > 0 else 0.0)
+        if next_g is not None and next_g.get("text", "") in "，、；：。！？":
+            speed -= 0.35
+        speed = _clamp(speed, -1.0, 1.25)
+        glyph["writing_speed"] = round(speed, 4)
+        # Phrase-speed coupling: faster writing tightens width, leans slightly forward, and lightens pressure.
+        width_scale = _clamp(width_scale * (1.0 - 0.024 * speed), 0.85, 1.13)
+        angle = _clamp(angle + 0.55 * speed, -cap_ang - 0.6, cap_ang + 0.6)
+        shear = _clamp(shear - 0.011 * speed, -0.082, 0.055)
+        pressure_bias = _clamp(pressure_bias - 0.019 * speed, -0.095, 0.095)
+        if state.just_finished_burst:
+            gap_delta += rng.uniform(1.4, 3.0) * unit
+        if next_g is not None and next_g.get("text", "") in "，、；：。！？":
+            gap_delta += rng.uniform(0.6, 1.8) * unit
 
     # Pause breath after clause punctuation or across script boundaries.
     txt = glyph["text"]

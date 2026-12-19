@@ -106,8 +106,11 @@ def pressure_profiles(strokes):
     """
     moments = {}
     for item in strokes:
+        if item.get("is_flight"):
+            continue
         family = _family(item["source"])
-        if family not in {"sdt", "hanzi_override", "math_symbols", "structure", "figure"} or not item["points"]:
+        # CASIA_PLANB_RASTERIZER
+        if family not in {"sdt", "hanzi_override", "math_symbols", "structure", "figure", "diffink", "casia"} or not item["points"]:
             continue
         length, first, second = moments.get(family, (0., 0., 0.))
         points = _moving_points(item["points"])
@@ -169,14 +172,19 @@ def _stroke_tile(stroke, nib, rng, profiles=None):
     # Scale with the physical nib at lower resolutions. Keep taps solid.
     if stroke.get("nib_profile") == "comma_flick":
         entry, exit_length, lift_strength = 0, length * .55, .75
+    elif stroke.get("nib_profile") == "flight":
+        entry, exit_length, lift_strength = 0, 0, 0
     elif stroke.get("nib_profile") == "math_short_horizontal":
         entry, exit_length, lift_strength = .75 * nib, min(1.2 * nib, length * .20), .42
     else:
         entry, exit_length, lift_strength = .9 * nib, min(1.8 * nib, length * .27), .62
     for i, (px, py, pressure, distance) in enumerate(samples):
-        if profile:
+        if profile and not stroke.get("is_flight"):
             mean, gain = profile
+            gain *= stroke.get("pressure_gain", 1.0)
             pressure = min(1., max(.18, .70 + (pressure-mean)*gain + bias))
+        elif stroke.get("is_flight"):
+            pressure = min(.35, max(.14, pressure))
         if 0 < i < len(samples)-1:
             # A local smoothing kernel on *equidistant* points rounds sharp
             # bends consistently for sparse SDT and dense tablet paths.
@@ -184,7 +192,7 @@ def _stroke_tile(stroke, nib, rng, profiles=None):
             px = (a[0]+2*px+b[0])/4
             py = (a[1]+2*py+b[1])/4
         dwell = 1 + .13*max(0, 1-distance/entry) if entry else 1
-        lift = 1 - lift_strength*max(0, 1-(length-distance)/exit_length) if length > nib else 1
+        lift = 1 - lift_strength*max(0, 1-(length-distance)/exit_length) if exit_length and length > nib else 1
         diameter = width*(.44 + .76*pressure)*dwell*lift
         r = max(1, round((diameter*scale*(1 + .036*sin(distance*.66+phase)) - .7)/2))
         cv2.circle(tile, (round((px-x)*scale), round((py-y)*scale)), r, 255, -1)
