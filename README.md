@@ -8,7 +8,7 @@
 
 ## 效果预览
 
-> 以下成品由 `planb_v14` 预设 + 第 5 阶段 Blender Cycles 后端在 4096 px 高度（3 页独立纸张微卷建模）下渲染生成（见 [`preview/`](preview/) 目录）：
+> 以下成品由公开示例文稿 [`examples/ode_stability_demo.md`](examples/ode_stability_demo.md) 经 `planb_v14` 预设 + 第 5 阶段 Blender Cycles 后端在 4096 px 高度（3 页独立纸张微卷建模）下渲染生成（见 [`preview/`](preview/) 目录）：
 
 ![三页总览](preview/overview.jpg)
 
@@ -56,6 +56,7 @@
 │   ├── curate_neat_title_hanzi.py  # 标题端正字库筛选与可视化质检
 │   └── tune_math_from_table.py     # 基于手写表格样本的数字/字母比例与压感微调
 ├── colab/                  # Colab GPU 远程脚本 (CASIA Plan B / SDT / DiffInk)
+├── examples/               # 公开示例 Markdown 文稿（对应 preview 展示图）
 ├── preview/                # 4K Cycles 渲染展示图
 └── tests/                  # 137 项单元测试（涵盖排版、扰动、落墨、信纸与 ADB 同步）
 ```
@@ -90,9 +91,9 @@
 出于隐私与体积考虑，开源仓库**不包含**原作者的个人手写样本（`data/`）、个人信纸照片及课程论文原文。你可以直接用自己的 Markdown 文档和合成纸面跑通渲染：
 
 ```bash
-# 使用合成横线纸 + 回退字体预览整条管线
+# 使用仓库自带示例文稿 + 合成横线纸 + 回退字体预览整条管线
 python -m src.cli render \
-  --paper path/to/your_doc.md \
+  --paper examples/ode_stability_demo.md \
   --style course_essay \
   --ruled \
   --synthetic-bg \

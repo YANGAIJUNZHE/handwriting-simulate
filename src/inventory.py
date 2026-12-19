@@ -73,7 +73,7 @@ def math_glyphs(source, structures):
             yield from token[1:]
         elif token == r"\text{--}":
             yield "–"
-        elif token in (r"\mathrm", r"\text", r"\qquad", "{", "}", "^", "_") or token.isspace():
+        elif token in (r"\mathrm", r"\text", r"\quad", r"\qquad", "{", "}", "^", "_") or token.isspace():
             continue
         elif token.startswith("\\"):
             raise ValueError(f"Unmapped math command {token!r}")
